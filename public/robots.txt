@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /account/
+Disallow: /lawyer/
+Disallow: /solicitor/reset-
+Disallow: /solicitor/verify-otp
+
+Sitemap: https://legalmate.co.uk/sitemap.xml
