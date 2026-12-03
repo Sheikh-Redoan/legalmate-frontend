@@ -14,6 +14,7 @@ const defaultFilters: SolicitorFilterParams = {
   location: '',
   distanceMiles: undefined,
   feeType: '',
+  priceRange: undefined,
   maxHourlyRate: undefined,
   minRating: undefined,
   sraVerifiedOnly: false,
@@ -21,8 +22,9 @@ const defaultFilters: SolicitorFilterParams = {
   videoConsultationOnly: false,
   legalAidOnly: false,
   languages: [],
-  sortBy: 'recommended',
+  sortBy: 'best_match',
   page: 1,
+  perPage: 10,
 };
 
 export const useFilterStore = create<FilterState>((set) => ({

@@ -2,22 +2,45 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, ArrowRight, ChevronDown, Check } from 'lucide-react';
 import { PRACTICE_AREA_LIST } from '../../../config/constants';
+import { HomepagePracticeArea } from '../../../types/homepage.types';
 
 interface HeroSearchProps {
   initialPractice?: string;
   initialLocation?: string;
+  practiceAreas?: HomepagePracticeArea[];
+  popularTags?: string[];
+  searchBtnText?: string;
   onSearchChange?: (practice: string, location: string) => void;
 }
+
+const DEFAULT_POPULAR_TAGS = ['Divorce', 'Wills', 'Conveyancing', 'Employment'];
 
 export const HeroSearch: React.FC<HeroSearchProps> = ({
   initialPractice = '',
   initialLocation = '',
+  practiceAreas,
+  popularTags,
+  searchBtnText = 'Find my solicitor',
 }) => {
   const [practice, setPractice] = useState(initialPractice);
   const [location, setLocation] = useState(initialLocation);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  const practiceOptions =
+    practiceAreas && practiceAreas.length > 0
+      ? practiceAreas.map((pa) => ({ name: pa.name, slug: pa.slug }))
+      : PRACTICE_AREA_LIST.map((name) => ({
+          name,
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        }));
+
+  const selectedPracticeLabel =
+    practiceOptions.find((pa) => pa.slug === practice || pa.name === practice)?.name || practice;
+
+  const tagsToRender =
+    popularTags && popularTags.length > 0 ? popularTags : DEFAULT_POPULAR_TAGS;
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -33,27 +56,27 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const params = new URLSearchParams();
-    if (practice) params.set('practice', practice);
+    if (practice) params.set('practice_areas', practice);
     if (location.trim()) params.set('location', location.trim());
     navigate(`/solicitors?${params.toString()}`);
   };
 
-  const handleSelectPractice = (selected: string) => {
-    setPractice(selected);
+  const handleSelectPractice = (selectedSlug: string) => {
+    setPractice(selectedSlug);
     setIsDropdownOpen(false);
   };
 
-  const popularTags = [
-    { label: 'Divorce', practice: 'Family Law & Divorce' },
-    { label: 'Visa', practice: 'Immigration Law' },
-    { label: 'Property', practice: 'Conveyancing & Property' },
-    { label: 'Employment', practice: 'Employment Law' },
-  ];
-
-  const handleQuickTagClick = (tagPractice: string) => {
-    setPractice(tagPractice);
+  const handleQuickTagClick = (tag: string) => {
+    const matchedPractice = practiceOptions.find((pa) =>
+      pa.name.toLowerCase().includes(tag.toLowerCase())
+    );
     const params = new URLSearchParams();
-    params.set('practice', tagPractice);
+    if (matchedPractice) {
+      setPractice(matchedPractice.slug);
+      params.set('practice_areas', matchedPractice.slug);
+    } else {
+      params.set('q', tag);
+    }
     if (location.trim()) params.set('location', location.trim());
     navigate(`/solicitors?${params.toString()}`);
   };
@@ -79,10 +102,10 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               <Search className="w-4 h-4 text-[#020DA8] shrink-0" />
               <span
                 className={`text-sm sm:text-base font-semibold font-['Source_Sans_3',sans-serif] truncate ${
-                  practice ? 'text-gray-900' : 'text-slate-500'
+                  selectedPracticeLabel ? 'text-gray-900' : 'text-slate-500'
                 }`}
               >
-                {practice || 'Choose a legal service'}
+                {selectedPracticeLabel || 'Choose a legal service'}
               </span>
             </div>
             <ChevronDown
@@ -98,23 +121,26 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               <div className="px-3 py-1.5 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                 Practice Areas
               </div>
-              {PRACTICE_AREA_LIST.map((pa) => (
-                <div
-                  key={pa}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSelectPractice(pa);
-                  }}
-                  className={`px-3.5 py-2 text-sm font-['Source_Sans_3',sans-serif] flex items-center justify-between cursor-pointer transition-colors ${
-                    practice === pa
-                      ? 'bg-blue-50 text-[#020DA8] font-bold'
-                      : 'text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  <span>{pa}</span>
-                  {practice === pa && <Check className="w-4 h-4 text-[#020DA8]" />}
-                </div>
-              ))}
+              {practiceOptions.map((pa) => {
+                const isSelected = practice === pa.slug || practice === pa.name;
+                return (
+                  <div
+                    key={pa.slug}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSelectPractice(pa.slug);
+                    }}
+                    className={`px-3.5 py-2 text-sm font-['Source_Sans_3',sans-serif] flex items-center justify-between cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-blue-50 text-[#020DA8] font-bold'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span>{pa.name}</span>
+                    {isSelected && <Check className="w-4 h-4 text-[#020DA8]" />}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -145,7 +171,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           type="submit"
           className="h-14 md:h-16 px-6 bg-[#020DA8] hover:bg-[#001cd9] text-white text-sm sm:text-base font-extrabold font-['Source_Sans_3',sans-serif] rounded-xl flex items-center justify-center gap-2 shadow-md hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
         >
-          <span>Find my solicitor</span>
+          <span>{searchBtnText}</span>
           <ArrowRight className="w-4 h-4 text-white" />
         </button>
       </form>
@@ -153,14 +179,14 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       {/* Popular Searches Row */}
       <div className="w-full pt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 sm:gap-3 text-sm font-['Inter',sans-serif]">
         <span className="text-white font-medium text-sm">Popular:</span>
-        {popularTags.map((tag) => (
+        {tagsToRender.map((tag) => (
           <button
-            key={tag.label}
+            key={tag}
             type="button"
-            onClick={() => handleQuickTagClick(tag.practice)}
+            onClick={() => handleQuickTagClick(tag)}
             className="px-4 py-1.5 bg-white/20 hover:bg-white/30 active:scale-95 text-white text-xs sm:text-sm font-medium rounded-full border border-white/30 backdrop-blur-[2px] transition-all cursor-pointer"
           >
-            {tag.label}
+            {tag}
           </button>
         ))}
       </div>

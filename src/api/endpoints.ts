@@ -15,8 +15,10 @@ export const ENDPOINTS = {
 
   // Public / Search
   PUBLIC: {
-    SOLICITORS: '/solicitors',
-    SOLICITOR_BY_SLUG: (slug: string) => `/solicitors/${slug}`,
+    HOMEPAGE: '/api/homepage/data',
+    SOLICITORS: '/api/solicitors',
+    SOLICITORS_COMPARE: '/api/solicitors/compare',
+    SOLICITOR_BY_SLUG: (slug: string | number) => `/api/solicitors/${slug}`,
     PRACTICE_AREAS: '/practice-areas',
     FEATURED_SOLICITORS: '/solicitors/featured',
   },

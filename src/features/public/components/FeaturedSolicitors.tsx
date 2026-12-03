@@ -1,107 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   MapPin,
-  ArrowRight,
   Check,
   Clock,
-  Tag,
   FileCheck2,
+  ShieldCheck,
 } from 'lucide-react';
 import { useCompareStore } from '../../../stores/useCompareStore';
 import { Solicitor } from '../../../types/solicitor.types';
+import { HomepageSolicitor } from '../../../types/homepage.types';
+import { Skeleton } from '../../../components/ui/Skeleton';
 
-export interface FeaturedSolicitorItem {
-  id: string;
-  slug: string;
-  name: string;
-  firmName: string;
-  avatarUrl: string;
-  rating: number;
-  reviewCount: number;
-  practiceAreas: string[];
-  location: string;
-  badges: {
-    freeConsultation?: boolean;
-    fixedFee?: boolean;
-    hourlyRate?: boolean;
-  };
-  pricingTitle: string;
-  pricingDetail: string;
+interface FeaturedSolicitorsProps {
+  solicitors?: HomepageSolicitor[];
+  isLoading?: boolean;
 }
-
-const FEATURED_SOLICITORS_DATA: FeaturedSolicitorItem[] = [
-  {
-    id: 'sol-harriet-cole',
-    slug: 'harriet-cole-cole-ashby',
-    name: 'Harriet Cole',
-    firmName: 'Cole & Ashby Family Law',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=200',
-    rating: 4.8,
-    reviewCount: 126,
-    practiceAreas: ['Family Law'],
-    location: 'Spinningfields, Manchester',
-    badges: {
-      freeConsultation: true,
-      fixedFee: true,
-      hourlyRate: true,
-    },
-    pricingTitle: 'From £650',
-    pricingDetail: ' + VAT · Uncontested divorce',
-  },
-  {
-    id: 'sol-james-whitfield',
-    slug: 'james-whitfield-whitfield-property',
-    name: 'James Whitfield',
-    firmName: 'Whitfield Property Law',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=200',
-    rating: 4.7,
-    reviewCount: 302,
-    practiceAreas: ['Property & Conveyancing'],
-    location: 'Ancoats, Manchester',
-    badges: {
-      fixedFee: true,
-    },
-    pricingTitle: 'From £895',
-    pricingDetail: ' + VAT · Freehold purchase up to £350k',
-  },
-  {
-    id: 'sol-sofia-marin',
-    slug: 'sofia-marin-marin-employment',
-    name: 'Sofia Marín',
-    firmName: 'Marín Employment Law',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1580894732444-8ecded7900cd?auto=format&fit=crop&q=80&w=200',
-    rating: 4.9,
-    reviewCount: 87,
-    practiceAreas: ['Employment Law'],
-    location: 'Northern Quarter, Manchester',
-    badges: {
-      fixedFee: true,
-    },
-    pricingTitle: 'From £350',
-    pricingDetail: ' +VAT · Settlement agreement review',
-  },
-  {
-    id: 'sol-priya-shah',
-    slug: 'priya-shah-shah-mehta',
-    name: 'Priya Shah',
-    firmName: 'Shah Mehta Solicitors',
-    avatarUrl:
-      'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?auto=format&fit=crop&q=80&w=200',
-    rating: 4.9,
-    reviewCount: 211,
-    practiceAreas: ['Family Law', 'Immigration'],
-    location: 'Salford Quays, Salford',
-    badges: {
-      fixedFee: true,
-    },
-    pricingTitle: '£450–£900',
-    pricingDetail: ' +VAT · Child arrangements advice package',
-  },
-];
 
 // Multi-color Google 'G' icon matching reference design
 const GoogleGIcon = () => (
@@ -162,126 +76,181 @@ const RenderStars = ({ rating }: { rating: number }) => {
   );
 };
 
-export const FeaturedSolicitors: React.FC = () => {
-  // Local selected state initialized to Harriet Cole and Priya Shah per the demo design
-  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({
-    'sol-harriet-cole': true,
-    'sol-priya-shah': true,
-  });
+const getFallbackAvatar = (name: string) =>
+  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
+    name
+  )}&backgroundColor=020DA8&textColor=ffffff`;
 
+const toCompareSolicitor = (solicitor: HomepageSolicitor): Solicitor => {
+  const idStr = String(solicitor.id);
+  const initials = solicitor.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('');
+
+  return {
+    id: idStr,
+    slug: idStr,
+    name: solicitor.name,
+    title: solicitor.job_title,
+    firmName: solicitor.firm_name,
+    sraNumber: '',
+    isSraVerified: solicitor.is_verified,
+    avatarInitials: initials,
+    avatarUrl: solicitor.avatar || undefined,
+    bio: `${solicitor.name} is a ${solicitor.job_title} at ${solicitor.firm_name}.`,
+    yearsExperience: 0,
+    location: {
+      addressLine1: solicitor.location,
+      city: solicitor.city,
+      postcode: '',
+      latitude: 0,
+      longitude: 0,
+    },
+    practiceAreas: solicitor.practice_areas.map((pa) => pa.name),
+    specialisms: solicitor.practice_areas.map((pa) => pa.name),
+    languages: ['English'],
+    rating: solicitor.google_rating,
+    reviewCount: solicitor.google_reviews_count,
+    responseRatePercent: 98,
+    averageResponseTime: 'Within 2 hours',
+    phone: '',
+    email: '',
+    acceptingNewClients: true,
+    videoConsultationAvailable: true,
+    feeStructure: {
+      consultationType: solicitor.offers_free_consultation ? 'free' : 'paid',
+      consultationFee: solicitor.consultation_fee,
+      hourlyRateFrom: solicitor.hourly_rate,
+      legalAidAvailable: false,
+      noWinNoFeeAvailable: false,
+      customFees: [],
+    },
+    reviews: [],
+  };
+};
+
+export const FeaturedSolicitors: React.FC<FeaturedSolicitorsProps> = ({
+  solicitors = [],
+  isLoading = false,
+}) => {
   const { addSolicitor, removeSolicitor, isSelected } = useCompareStore();
 
-  const toggleCompare = (solicitor: FeaturedSolicitorItem) => {
-    const isCurrentlySelected = selectedIds[solicitor.id] ?? isSelected(solicitor.id);
-    const nextState = !isCurrentlySelected;
-
-    setSelectedIds((prev) => ({
-      ...prev,
-      [solicitor.id]: nextState,
-    }));
-
-    if (nextState) {
-      addSolicitor({
-        id: solicitor.id,
-        slug: solicitor.slug,
-        name: solicitor.name,
-        title: 'Partner & Solicitor',
-        firmName: solicitor.firmName,
-        sraNumber: '600123',
-        isSraVerified: true,
-        avatarInitials: solicitor.name
-          .split(' ')
-          .map((n) => n[0])
-          .join(''),
-        avatarUrl: solicitor.avatarUrl,
-        bio: `${solicitor.name} is a specialist solicitor at ${solicitor.firmName}.`,
-        yearsExperience: 10,
-        location: {
-          addressLine1: solicitor.location,
-          city: 'Manchester',
-          postcode: 'M3',
-          latitude: 53.4808,
-          longitude: -2.2426,
-        },
-        practiceAreas: solicitor.practiceAreas,
-        specialisms: solicitor.practiceAreas,
-        languages: ['English'],
-        rating: solicitor.rating,
-        reviewCount: solicitor.reviewCount,
-        responseRatePercent: 98,
-        averageResponseTime: 'Within 2 hours',
-        phone: '0161 123 4567',
-        email: 'info@legalmate.co.uk',
-        acceptingNewClients: true,
-        videoConsultationAvailable: true,
-        feeStructure: {
-          consultationType: solicitor.badges.freeConsultation ? 'free' : 'paid',
-          hourlyRateFrom: 200,
-          legalAidAvailable: false,
-          noWinNoFeeAvailable: false,
-          customFees: [],
-        },
-        reviews: [],
-      } as Solicitor);
+  const toggleCompare = (solicitor: HomepageSolicitor) => {
+    const idStr = String(solicitor.id);
+    if (isSelected(idStr)) {
+      removeSolicitor(idStr);
     } else {
-      removeSolicitor(solicitor.id);
+      addSolicitor(toCompareSolicitor(solicitor));
     }
   };
 
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {Array.from({ length: 4 }).map((_, idx) => (
+          <div
+            key={idx}
+            className="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between min-h-[420px]"
+          >
+            <div>
+              <div className="flex items-start gap-4">
+                <Skeleton className="w-14 h-14 rounded-full shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-5 w-3/4" />
+                  <Skeleton className="h-4 w-5/6" />
+                  <Skeleton className="h-4 w-1/2" />
+                </div>
+              </div>
+              <div className="pt-4 flex gap-2">
+                <Skeleton className="h-5 w-24 rounded-md" />
+                <Skeleton className="h-5 w-20 rounded-md" />
+              </div>
+              <Skeleton className="h-4 w-2/3 mt-4" />
+              <div className="pt-4 mt-4 border-t border-slate-200 space-y-2">
+                <Skeleton className="h-5 w-32 rounded-md" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+            </div>
+            <div className="pt-4 space-y-2">
+              <Skeleton className="h-11 w-full rounded-lg" />
+              <div className="flex gap-2">
+                <Skeleton className="h-11 flex-1 rounded-lg" />
+                <Skeleton className="h-11 flex-1 rounded-lg" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {FEATURED_SOLICITORS_DATA.map((solicitor) => {
-        const selected = selectedIds[solicitor.id] ?? isSelected(solicitor.id);
+      {solicitors.map((solicitor) => {
+        const idStr = String(solicitor.id);
+        const selected = isSelected(idStr);
+        const avatarSrc = solicitor.avatar || getFallbackAvatar(solicitor.name);
 
         return (
           <div
             key={solicitor.id}
-            className="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-slate-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.06)] transition-all duration-200 min-h-[460px]"
+            className="bg-white rounded-xl border border-slate-200/90 p-5 flex flex-col justify-between hover:border-slate-300 hover:shadow-[0_12px_24px_rgba(0,0,0,0.06)] transition-all duration-200 min-h-[420px]"
           >
             {/* Top Solicitor Profile Info */}
             <div className="flex flex-col">
               {/* Avatar + Name + Rating */}
               <div className="flex items-start gap-4">
                 <img
-                  src={solicitor.avatarUrl}
+                  src={avatarSrc}
                   alt={solicitor.name}
                   className="w-14 h-14 rounded-full object-cover shadow-[0px_0px_0px_1px_rgba(226,232,240,1.00)] shrink-0"
                   onError={(e) => {
-                    // Fallback to stylized SVG placeholder if photo is blocked
-                    e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
-                      solicitor.name
-                    )}&backgroundColor=020DA8&textColor=ffffff`;
+                    e.currentTarget.src = getFallbackAvatar(solicitor.name);
                   }}
                 />
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sky-950 text-base font-semibold font-['Lora',serif] truncate leading-tight">
-                    {solicitor.name}
-                  </h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sky-950 text-base font-semibold font-['Lora',serif] truncate leading-tight">
+                      {solicitor.name}
+                    </h3>
+                    {solicitor.is_verified && (
+                      <ShieldCheck
+                        className="w-4 h-4 text-[#020DA8] shrink-0"
+                        aria-label="SRA Verified"
+                      />
+                    )}
+                  </div>
                   <p className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif] truncate pt-0.5">
-                    {solicitor.firmName}
+                    {solicitor.firm_name}
+                  </p>
+                  <p className="text-slate-400 text-xs font-normal font-['Source_Sans_3',sans-serif] truncate">
+                    {solicitor.job_title}
                   </p>
                   {/* Rating with Stars, Count and Google G */}
-                  <div className="pt-1.5 flex items-center gap-1.5 flex-wrap">
-                    <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
-                      {solicitor.rating.toFixed(1)}
-                    </span>
-                    <RenderStars rating={solicitor.rating} />
-                    <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
-                      ({solicitor.reviewCount})
-                    </span>
-                    <GoogleGIcon />
-                  </div>
+                  {solicitor.show_google_rating && (
+                    <div className="pt-1.5 flex items-center gap-1.5 flex-wrap">
+                      <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
+                        {solicitor.google_rating.toFixed(1)}
+                      </span>
+                      <RenderStars rating={solicitor.google_rating} />
+                      <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
+                        ({solicitor.google_reviews_count})
+                      </span>
+                      <GoogleGIcon />
+                    </div>
+                  )}
                 </div>
               </div>
 
               {/* Practice Area Badges */}
               <div className="pt-4 flex flex-wrap items-center gap-1.5">
-                {solicitor.practiceAreas.map((pa) => (
+                {solicitor.practice_areas.map((pa) => (
                   <span
-                    key={pa}
+                    key={pa.id}
                     className="px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-slate-700 text-xs font-medium font-['Source_Sans_3',sans-serif]"
                   >
-                    {pa}
+                    {pa.name}
                   </span>
                 ))}
               </div>
@@ -289,25 +258,19 @@ export const FeaturedSolicitors: React.FC = () => {
               {/* Location Pin */}
               <div className="pt-3 flex items-center gap-1.5 text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
                 <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
-                <span className="truncate">{solicitor.location}</span>
+                <span className="truncate">{solicitor.location || solicitor.city}</span>
               </div>
 
               {/* Pricing & Fee Transparency Row */}
               <div className="pt-3 border-t border-slate-200 mt-3 flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {solicitor.badges.freeConsultation && (
+                  {solicitor.offers_free_consultation && (
                     <span className="px-2 py-0.5 bg-emerald-50 rounded-md border border-emerald-200 text-emerald-700 text-xs font-medium font-['Source_Sans_3',sans-serif] flex items-center gap-1">
                       <FileCheck2 className="w-3 h-3 text-emerald-700 shrink-0" />
                       <span>Free first consultation</span>
                     </span>
                   )}
-                  {solicitor.badges.fixedFee && (
-                    <span className="px-2 py-0.5 bg-sky-950/5 rounded-md border border-sky-950/10 text-sky-950 text-xs font-medium font-['Source_Sans_3',sans-serif] flex items-center gap-1">
-                      <Tag className="w-3 h-3 text-sky-950 shrink-0" />
-                      <span>Fixed fee</span>
-                    </span>
-                  )}
-                  {solicitor.badges.hourlyRate && (
+                  {solicitor.hourly_rate > 0 && (
                     <span className="px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-slate-700 text-xs font-medium font-['Source_Sans_3',sans-serif] flex items-center gap-1">
                       <Clock className="w-3 h-3 text-slate-700 shrink-0" />
                       <span>Hourly rate</span>
@@ -317,11 +280,13 @@ export const FeaturedSolicitors: React.FC = () => {
 
                 <div className="text-sm pt-0.5 leading-snug">
                   <span className="text-gray-800 font-semibold font-['Source_Sans_3',sans-serif]">
-                    {solicitor.pricingTitle}
+                    {solicitor.fee_description}
                   </span>
-                  <span className="text-slate-500 font-normal font-['Source_Sans_3',sans-serif]">
-                    {solicitor.pricingDetail}
-                  </span>
+                  {!solicitor.offers_free_consultation && solicitor.consultation_fee > 0 && (
+                    <span className="block text-slate-500 text-xs font-normal font-['Source_Sans_3',sans-serif] pt-0.5">
+                      Initial consultation: £{solicitor.consultation_fee}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -330,7 +295,7 @@ export const FeaturedSolicitors: React.FC = () => {
             <div className="pt-4 flex flex-col gap-2">
               {/* Primary View Profile Button */}
               <Link
-                to={`/solicitors`}
+                to={`/solicitors/${solicitor.id}`}
                 className="w-full h-11 px-4 bg-[#020DA8] hover:bg-blue-700 active:scale-[0.99] text-white text-base font-semibold font-['Source_Sans_3',sans-serif] rounded-lg flex items-center justify-center transition-colors cursor-pointer shadow-sm"
               >
                 View Profile
@@ -339,7 +304,7 @@ export const FeaturedSolicitors: React.FC = () => {
               {/* Secondary Buttons Row: Contact + Compare/Selected */}
               <div className="flex items-center gap-2">
                 <Link
-                  to={`/solicitors`}
+                  to={`/solicitors/${solicitor.id}#enquiry`}
                   className="flex-1 h-11 px-3.5 bg-white hover:bg-slate-50 border border-slate-200 active:scale-[0.99] rounded-lg flex items-center justify-center text-sky-950 text-sm font-semibold font-['Source_Sans_3',sans-serif] transition-colors cursor-pointer"
                 >
                   Contact

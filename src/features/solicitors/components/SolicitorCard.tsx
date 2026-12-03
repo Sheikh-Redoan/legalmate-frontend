@@ -85,60 +85,40 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
   const hasFixedFee = solicitor.feeStructure.customFees?.some((f) => f.feeType === 'fixed');
   const hasHourlyRate = Boolean(solicitor.feeStructure.hourlyRateFrom);
 
-  // Pricing display calculation
-  let priceDisplay: React.ReactNode = null;
-  if (solicitor.id === 'sol-1') {
-    priceDisplay = (
-      <div>
-        <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">From £650</span>
-        <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]"> + VAT · Uncontested divorce</span>
-      </div>
-    );
-  } else if (solicitor.id === 'sol-2') {
-    priceDisplay = (
-      <div>
-        <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">£185 / hour</span>
-        <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]"> + VAT · Standard hourly rate</span>
-      </div>
-    );
-  } else if (solicitor.id === 'sol-3') {
-    priceDisplay = (
-      <div>
-        <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">£450–£900</span>
-        <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]"> + VAT · Child arrangements advice package</span>
-      </div>
-    );
-  } else if (solicitor.id === 'sol-4') {
-    priceDisplay = (
-      <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
-        Contact for fee information
+  // Location display (avoid duplicating city/postcode if already in addressLine1)
+  const locationDisplay =
+    solicitor.location.addressLine1 ||
+    [solicitor.location.city, solicitor.location.postcode].filter(Boolean).join(', ');
+
+  // Pricing display
+  const priceDisplay: React.ReactNode = solicitor.feeDescription ? (
+    <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
+      {solicitor.feeDescription}
+    </span>
+  ) : solicitor.feeStructure.customFees?.[0] ? (
+    <div>
+      <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
+        From £{solicitor.feeStructure.customFees[0].amount}
       </span>
-    );
-  } else {
-    // Generic fallback for any other solicitors
-    priceDisplay = solicitor.feeStructure.customFees?.[0] ? (
-      <div>
-        <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
-          From £{solicitor.feeStructure.customFees[0].amount}
-        </span>
-        <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
-          {' '}
-          + VAT · {solicitor.feeStructure.customFees[0].serviceName}
-        </span>
-      </div>
-    ) : solicitor.feeStructure.hourlyRateFrom ? (
-      <div>
-        <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
-          £{solicitor.feeStructure.hourlyRateFrom} / hour
-        </span>
-        <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]"> + VAT</span>
-      </div>
-    ) : (
       <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
-        Contact for fee information
+        {' '}
+        + VAT · {solicitor.feeStructure.customFees[0].serviceName}
       </span>
-    );
-  }
+    </div>
+  ) : solicitor.feeStructure.hourlyRateFrom ? (
+    <div>
+      <span className="text-gray-800 text-sm font-semibold font-['Source_Sans_3',sans-serif]">
+        £{solicitor.feeStructure.hourlyRateFrom} / hour
+      </span>
+      <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]"> + VAT</span>
+    </div>
+  ) : (
+    <span className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif]">
+      Contact for fee information
+    </span>
+  );
+
+  const profilePath = solicitor.profileUrl || `/solicitors/${solicitor.slug || solicitor.id}`;
 
   return (
     <div className="w-full p-6 bg-white rounded-xl border border-slate-200 hover:border-slate-300 transition-all shadow-xs flex flex-col justify-start items-start">
@@ -167,13 +147,14 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
           {/* Name & Firm */}
           <div>
             <Link
-              to={`/solicitors/${solicitor.slug || solicitor.id}`}
+              to={profilePath}
               className="text-sky-950 text-lg font-semibold font-['Lora',serif] leading-7 hover:text-[#020DA8] transition-colors block"
             >
               {solicitor.name}
             </Link>
             <p className="text-slate-500 text-sm font-normal font-['Source_Sans_3',sans-serif] leading-5">
               {solicitor.firmName}
+              {solicitor.title ? ` · ${solicitor.title}` : ''}
             </p>
           </div>
 
@@ -189,7 +170,7 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
 
           {/* Rating & Location Row */}
           <div className="pt-1 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-['Source_Sans_3',sans-serif]">
-            {solicitor.rating > 0 ? (
+            {solicitor.showGoogleRating !== false && solicitor.rating > 0 ? (
               <div className="inline-flex items-center gap-1.5">
                 <span className="text-gray-800 font-semibold">{solicitor.rating.toFixed(1)}</span>
                 <RenderStars rating={solicitor.rating} />
@@ -203,12 +184,12 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
               </div>
             )}
 
-            <div className="inline-flex items-center gap-1.5 text-slate-500 text-sm font-normal">
-              <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
-              <span>
-                {solicitor.location.addressLine1}, {solicitor.location.city} {solicitor.location.postcode}
-              </span>
-            </div>
+            {locationDisplay && (
+              <div className="inline-flex items-center gap-1.5 text-slate-500 text-sm font-normal">
+                <MapPin className="w-4 h-4 text-slate-500 shrink-0" />
+                <span>{locationDisplay}</span>
+              </div>
+            )}
           </div>
 
           {/* Practice Specialism Badges */}
@@ -224,14 +205,9 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
           </div>
 
           {/* Bio Description */}
-          <p className="text-slate-600 text-base font-normal font-['Source_Sans_3',sans-serif] leading-6 pt-1 max-w-2xl">
-            {solicitor.bio}
-          </p>
-
-          {/* Note if incomplete */}
-          {solicitor.id === 'sol-4' && (
-            <p className="text-slate-500 text-xs font-normal font-['Source_Sans_3',sans-serif] pt-1">
-              Some profile details have not been provided yet.
+          {solicitor.bio && (
+            <p className="text-slate-600 text-base font-normal font-['Source_Sans_3',sans-serif] leading-6 pt-1 max-w-2xl">
+              {solicitor.bio}
             </p>
           )}
         </div>
@@ -264,12 +240,19 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
 
             {/* Price Text */}
             <div className="pt-1">{priceDisplay}</div>
+            {!hasFreeConsultation &&
+              solicitor.feeStructure.consultationFee !== undefined &&
+              solicitor.feeStructure.consultationFee > 0 && (
+                <span className="text-slate-500 text-xs font-normal font-['Source_Sans_3',sans-serif]">
+                  Consultation fee: £{solicitor.feeStructure.consultationFee}
+                </span>
+              )}
           </div>
 
           {/* 3 Buttons Stacked */}
           <div className="flex flex-col gap-2 w-full">
             <Link
-              to={`/solicitors/${solicitor.slug || solicitor.id}`}
+              to={profilePath}
               className="w-full h-11 px-4 bg-[#020DA8] hover:bg-blue-700 text-white text-base font-semibold font-['Source_Sans_3',sans-serif] rounded-lg shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <span>View Profile</span>

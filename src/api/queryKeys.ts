@@ -4,10 +4,12 @@ export const QUERY_KEYS = {
   auth: {
     me: () => ['auth', 'me'] as const,
   },
+  homepage: () => ['homepage'] as const,
   solicitors: {
     all: () => ['solicitors'] as const,
     list: (params?: SolicitorFilterParams) => ['solicitors', 'list', params] as const,
     detail: (slug: string) => ['solicitors', 'detail', slug] as const,
+    compare: (ids: string[]) => ['solicitors', 'compare', ids] as const,
     featured: () => ['solicitors', 'featured'] as const,
   },
   practiceAreas: {

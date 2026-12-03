@@ -1,7 +1,7 @@
 import { apiClient } from '../../../api/axiosClient';
 import { ENDPOINTS } from '../../../api/endpoints';
+import { HomepageApiResponse, HomepageData } from '../../../types/homepage.types';
 import { PracticeArea } from '../../../types/practiceArea.types';
-import { Solicitor } from '../../../types/solicitor.types';
 
 export const MOCK_PRACTICE_AREAS: PracticeArea[] = [
   {
@@ -107,6 +107,16 @@ export const MOCK_PRACTICE_AREAS: PracticeArea[] = [
 ];
 
 export const publicApi = {
+  getHomepageData: async (): Promise<HomepageData> => {
+    const response = await apiClient.get<HomepageApiResponse>(ENDPOINTS.PUBLIC.HOMEPAGE, {
+      withCredentials: false,
+    });
+    if (!response.data?.success || !response.data?.data) {
+      throw new Error('Failed to load homepage data');
+    }
+    return response.data.data;
+  },
+
   getPracticeAreas: async (): Promise<PracticeArea[]> => {
     try {
       const response = await apiClient.get<PracticeArea[]>(ENDPOINTS.PUBLIC.PRACTICE_AREAS);

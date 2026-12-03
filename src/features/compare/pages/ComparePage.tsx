@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { X, ExternalLink } from 'lucide-react';
 import { useCompareStore } from '../store/useCompareStore';
 import { SEOHead } from '../../../components/seo/SEOHead';
 import { Solicitor } from '../../../types/solicitor.types';
 import { EnquirySidebarForm } from '../../enquiries/components/EnquirySidebarForm';
+import { solicitorApi } from '../../solicitors/services/solicitorApi';
+import { QUERY_KEYS } from '../../../api/queryKeys';
 
 // Mock default solicitors matching the exact Figma demo data
 const DEFAULT_COMPARE_SOLICITORS: Solicitor[] = [
@@ -192,12 +195,28 @@ const DEFAULT_COMPARE_SOLICITORS: Solicitor[] = [
 ];
 
 export const ComparePage: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const { selectedSolicitors, removeSolicitor } = useCompareStore();
   const [selectedEnquirySolicitor, setSelectedEnquirySolicitor] = useState<Solicitor | null>(null);
   const navigate = useNavigate();
 
-  // If user has selections in store, use them, otherwise use the standard 3 from demo
-  const displaySolicitors = selectedSolicitors.length > 0 ? selectedSolicitors : DEFAULT_COMPARE_SOLICITORS;
+  const urlIds = searchParams.get('ids')?.split(',').filter(Boolean) || [];
+  const storeIds = selectedSolicitors.map((s) => s.id).filter(Boolean);
+  const compareIds = urlIds.length > 0 ? urlIds : storeIds;
+
+  const { data: apiComparedSolicitors } = useQuery({
+    queryKey: QUERY_KEYS.solicitors.compare(compareIds),
+    queryFn: () => solicitorApi.compareSolicitors(compareIds),
+    enabled: compareIds.length > 0,
+  });
+
+  // Use live API comparison data when available, else store selections, else demo defaults
+  const displaySolicitors =
+    apiComparedSolicitors && apiComparedSolicitors.length > 0
+      ? apiComparedSolicitors
+      : selectedSolicitors.length > 0
+        ? selectedSolicitors
+        : DEFAULT_COMPARE_SOLICITORS;
 
   const handleRemove = (id: string) => {
     removeSolicitor(id);

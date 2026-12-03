@@ -8,8 +8,10 @@ import {
   SlidersHorizontal,
   Scale,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { useSolicitorSearch } from '../hooks/useSolicitorSearch';
+import { useHomepageData } from '../../public/hooks/useHomepageData';
 import { useFilterStore } from '../../../stores/useFilterStore';
 import { searchParamsToFilterParams, filterParamsToSearchParams } from '../../../utils/urlParams';
 import { FilterSidebar } from '../components/FilterSidebar/FilterSidebar';
@@ -20,15 +22,15 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { Button } from '../../../components/ui/Button';
 import { SEOHead } from '../../../components/seo/SEOHead';
 
-const POPULAR_SERVICES = [
-  'Family Law',
-  'Property & Conveyancing',
-  'Employment Law',
-  'Personal Injury',
-  'Wills, Trusts & Probate',
-  'Immigration & Visas',
-  'Criminal Defence',
-  'Commercial Law',
+const DEFAULT_PRACTICE_OPTIONS = [
+  { name: 'Family Law', slug: 'family-law' },
+  { name: 'Property & Conveyancing', slug: 'property-conveyancing' },
+  { name: 'Employment Law', slug: 'employment-law' },
+  { name: 'Personal Injury', slug: 'personal-injury' },
+  { name: 'Wills, Probate & Estates', slug: 'wills-probate' },
+  { name: 'Immigration & Visas', slug: 'immigration-visas' },
+  { name: 'Criminal Defence', slug: 'criminal-defence' },
+  { name: 'Commercial Litigation', slug: 'commercial-litigation' },
 ];
 
 export const SolicitorListingPage: React.FC = () => {
@@ -36,8 +38,15 @@ export const SolicitorListingPage: React.FC = () => {
   const { filters, setFilters, resetFilters } = useFilterStore();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const navigate = useNavigate();
+  const { data: homepageData } = useHomepageData();
+
+  const practiceOptions =
+    homepageData?.practice_area_list && homepageData.practice_area_list.length > 0
+      ? homepageData.practice_area_list.map((pa) => ({ name: pa.name, slug: pa.slug }))
+      : DEFAULT_PRACTICE_OPTIONS;
 
   // Search input state
+  const [queryInput, setQueryInput] = useState<string>(filters.query || '');
   const [practiceInput, setPracticeInput] = useState<string>(filters.practiceArea || '');
   const [locationInput, setLocationInput] = useState<string>(filters.location || '');
   const [isPracticeDropdownOpen, setIsPracticeDropdownOpen] = useState(false);
@@ -53,6 +62,7 @@ export const SolicitorListingPage: React.FC = () => {
   useEffect(() => {
     const params = filterParamsToSearchParams(filters);
     setSearchParams(params, { replace: true });
+    setQueryInput(filters.query || '');
     setPracticeInput(filters.practiceArea || '');
     setLocationInput(filters.location || '');
   }, [filters]);
@@ -71,26 +81,34 @@ export const SolicitorListingPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const { data, isLoading } = useSolicitorSearch(filters);
+  const { data, isLoading, isError, refetch } = useSolicitorSearch(filters);
 
   const solicitors = data?.items || [];
   const total = data?.total || 0;
-  const totalPages = Math.ceil(total / 10) || 1;
+  const totalPages = data?.lastPage || Math.ceil(total / (filters.perPage || 10)) || 1;
+
+  const selectedPracticeLabel =
+    practiceOptions.find(
+      (pa) =>
+        pa.slug.toLowerCase() === practiceInput.toLowerCase() ||
+        pa.name.toLowerCase() === practiceInput.toLowerCase()
+    )?.name || practiceInput;
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setFilters({
+      query: queryInput.trim() || undefined,
       practiceArea: practiceInput || undefined,
       location: locationInput.trim() || undefined,
       page: 1,
     });
   };
 
-  const handleSelectPractice = (service: string) => {
-    setPracticeInput(service);
+  const handleSelectPractice = (slug: string) => {
+    setPracticeInput(slug);
     setIsPracticeDropdownOpen(false);
     setFilters({
-      practiceArea: service || undefined,
+      practiceArea: slug || undefined,
       page: 1,
     });
   };
@@ -104,8 +122,8 @@ export const SolicitorListingPage: React.FC = () => {
     });
   };
 
-  const handleContactClick = (solicitor: { id: string; slug?: string }) => {
-    navigate(`/solicitors/${solicitor.slug || solicitor.id}`);
+  const handleContactClick = (solicitor: { id: string; slug?: string; profileUrl?: string }) => {
+    navigate(solicitor.profileUrl || `/solicitors/${solicitor.slug || solicitor.id}`);
   };
 
   return (
@@ -157,7 +175,7 @@ export const SolicitorListingPage: React.FC = () => {
               onSubmit={handleSearchSubmit}
               className="w-full p-2.5 sm:p-3 bg-white rounded-2xl outline outline-1 outline-offset-[-1px] outline-black/10 shadow-[0px_2px_8px_rgba(0,0,0,0.04)] flex flex-col md:flex-row items-stretch md:items-center gap-3 transition-all"
             >
-              {/* Field 1: What can we help you with? */}
+              {/* Field 1: Practice Area */}
               <div
                 ref={practiceDropdownRef}
                 className="relative flex-1 bg-zinc-100 hover:bg-zinc-200/80 transition-colors rounded-xl px-4 py-2.5 sm:py-3 flex flex-col justify-center min-h-[64px] cursor-pointer"
@@ -169,12 +187,8 @@ export const SolicitorListingPage: React.FC = () => {
                 <div className="pt-1 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 overflow-hidden flex-1">
                     <Search className="w-4 h-4 text-[#020DA8] shrink-0" />
-                    <span
-                      className={`text-base font-semibold font-['Source_Sans_3',sans-serif] truncate ${
-                        practiceInput ? 'text-gray-900' : 'text-gray-900'
-                      }`}
-                    >
-                      {practiceInput || 'Choose a legal service'}
+                    <span className="text-base font-semibold font-['Source_Sans_3',sans-serif] truncate text-gray-900">
+                      {selectedPracticeLabel || 'Choose a legal service'}
                     </span>
                   </div>
                   <ChevronDown
@@ -197,28 +211,67 @@ export const SolicitorListingPage: React.FC = () => {
                       <span>All Legal Services</span>
                       {!practiceInput && <Check className="w-4 h-4 text-[#020DA8]" />}
                     </div>
-                    {POPULAR_SERVICES.map((pa) => (
-                      <div
-                        key={pa}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectPractice(pa);
-                        }}
-                        className={`px-4 py-2 text-sm font-['Source_Sans_3',sans-serif] flex items-center justify-between cursor-pointer transition-colors ${
-                          practiceInput === pa
-                            ? 'bg-blue-50 text-[#020DA8] font-bold'
-                            : 'text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <span>{pa}</span>
-                        {practiceInput === pa && <Check className="w-4 h-4 text-[#020DA8]" />}
-                      </div>
-                    ))}
+                    {practiceOptions.map((pa) => {
+                      const isActive =
+                        practiceInput.toLowerCase() === pa.slug.toLowerCase() ||
+                        practiceInput.toLowerCase() === pa.name.toLowerCase();
+                      return (
+                        <div
+                          key={pa.slug}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectPractice(pa.slug);
+                          }}
+                          className={`px-4 py-2 text-sm font-['Source_Sans_3',sans-serif] flex items-center justify-between cursor-pointer transition-colors ${
+                            isActive
+                              ? 'bg-blue-50 text-[#020DA8] font-bold'
+                              : 'text-slate-700 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{pa.name}</span>
+                          {isActive && <Check className="w-4 h-4 text-[#020DA8]" />}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
 
-              {/* Field 2: Where do you need help? */}
+              {/* Field 2: Keyword search */}
+              <div className="flex-1 bg-zinc-100 hover:bg-zinc-200/80 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#020DA8]/20 transition-all rounded-xl px-4 py-2.5 sm:py-3 flex flex-col justify-center min-h-[64px]">
+                <label
+                  htmlFor="listing-keyword-input"
+                  className="text-slate-900 text-xs font-extrabold font-['Source_Sans_3',sans-serif] leading-5 select-none block"
+                >
+                  Keyword or name
+                </label>
+                <div className="pt-1 flex items-center gap-2.5">
+                  <Search className="w-4 h-4 text-[#020DA8] shrink-0" />
+                  <input
+                    id="listing-keyword-input"
+                    type="text"
+                    placeholder="e.g. divorce, firm or name"
+                    value={queryInput}
+                    onChange={(e) => setQueryInput(e.target.value)}
+                    className="w-full bg-transparent text-base font-semibold font-['Source_Sans_3',sans-serif] text-slate-900 placeholder:text-gray-500 placeholder:font-normal focus:outline-none"
+                  />
+                  {queryInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQueryInput('');
+                        setFilters({ query: undefined, page: 1 });
+                      }}
+                      className="text-slate-400 hover:text-slate-700"
+                      aria-label="Clear keyword"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Field 3: Where do you need help? */}
               <div className="flex-1 bg-zinc-100 hover:bg-zinc-200/80 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#020DA8]/20 transition-all rounded-xl px-4 py-2.5 sm:py-3 flex flex-col justify-center min-h-[64px]">
                 <label
                   htmlFor="listing-location-input"
@@ -239,7 +292,7 @@ export const SolicitorListingPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Field 3: Find my solicitor Button */}
+              {/* Field 4: Find my solicitor Button */}
               <button
                 type="submit"
                 className="h-14 md:h-16 px-6 bg-[#020DA8] hover:bg-[#001cd9] text-white text-base font-semibold font-['Source_Sans_3',sans-serif] rounded-xl flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-[0.99] transition-all cursor-pointer whitespace-nowrap"
@@ -269,17 +322,26 @@ export const SolicitorListingPage: React.FC = () => {
               </button>
 
               <SolicitorSortSelect
-                value={filters.sortBy || 'recommended'}
+                value={filters.sortBy || 'best_match'}
                 onChange={(val) => setFilters({ sortBy: val, page: 1 })}
               />
             </div>
 
             {/* Right Column: Results List */}
             <div className="flex-1 min-w-0 w-full flex flex-col">
-              {/* Desktop Sort Header */}
-              <div className="hidden lg:flex justify-end pb-4">
+              {/* Desktop Results Count & Sort Header */}
+              <div className="hidden lg:flex items-center justify-between pb-4">
+                <p className="text-sm text-slate-600 font-['Source_Sans_3',sans-serif]">
+                  {!isLoading && (
+                    <>
+                      Showing <span className="font-semibold text-slate-900">{solicitors.length}</span> of{' '}
+                      <span className="font-semibold text-slate-900">{total}</span>{' '}
+                      {total === 1 ? 'solicitor' : 'solicitors'}
+                    </>
+                  )}
+                </p>
                 <SolicitorSortSelect
-                  value={filters.sortBy || 'recommended'}
+                  value={filters.sortBy || 'best_match'}
                   onChange={(val) => setFilters({ sortBy: val, page: 1 })}
                 />
               </div>
@@ -306,8 +368,28 @@ export const SolicitorListingPage: React.FC = () => {
                 </div>
               )}
 
+              {/* Error State */}
+              {!isLoading && isError && (
+                <div className="bg-white rounded-2xl border border-red-200 p-10 text-center my-4">
+                  <h3 className="text-lg font-bold font-['Lora',serif] text-slate-900">
+                    Unable to Load Solicitors
+                  </h3>
+                  <p className="text-sm text-slate-500 mt-2 font-['Source_Sans_3',sans-serif]">
+                    There was a problem connecting to the directory service. Please try again.
+                  </p>
+                  <div className="mt-5 flex justify-center gap-3">
+                    <Button variant="primary" size="sm" onClick={() => refetch()}>
+                      Try Again
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={resetFilters}>
+                      Reset Filters
+                    </Button>
+                  </div>
+                </div>
+              )}
+
               {/* Results List */}
-              {!isLoading && solicitors.length > 0 && (
+              {!isLoading && !isError && solicitors.length > 0 && (
                 <div className="space-y-4">
                   {solicitors.map((solicitor) => (
                     <SolicitorCard
@@ -320,7 +402,7 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Empty State */}
-              {!isLoading && solicitors.length === 0 && (
+              {!isLoading && !isError && solicitors.length === 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center my-4">
                   <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
                     <Scale className="w-7 h-7" />
@@ -329,7 +411,7 @@ export const SolicitorListingPage: React.FC = () => {
                     No Solicitors Found Matching These Filters
                   </h3>
                   <p className="text-sm text-slate-500 mt-2 max-w-md mx-auto font-['Source_Sans_3',sans-serif]">
-                    Try broadening your distance radius, clearing selected practice areas or price filters, or resetting all criteria.
+                    Try broadening your search criteria, clearing selected practice areas or price filters, or resetting all criteria.
                   </p>
                   <div className="mt-6">
                     <Button variant="outline" size="sm" onClick={resetFilters}>
@@ -340,7 +422,7 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Pagination */}
-              {!isLoading && totalPages > 1 && (
+              {!isLoading && !isError && totalPages > 1 && (
                 <div className="pt-8 flex justify-center">
                   <Pagination
                     currentPage={filters.page || 1}

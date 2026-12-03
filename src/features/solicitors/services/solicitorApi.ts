@@ -655,107 +655,426 @@ export const MOCK_SOLICITORS: Solicitor[] = [
   },
 ];
 
-export const solicitorApi = {
-  searchSolicitors: async (params?: SolicitorFilterParams): Promise<{ items: Solicitor[]; total: number }> => {
-    try {
-      const response = await apiClient.get<{ items: Solicitor[]; total: number }>(
-        ENDPOINTS.PUBLIC.SOLICITORS,
-        { params }
-      );
-      return response.data;
-    } catch {
-      // In-memory filter fallback
-      let results = [...MOCK_SOLICITORS];
+export interface SolicitorSearchResult {
+  items: Solicitor[];
+  total: number;
+  currentPage: number;
+  lastPage: number;
+  perPage: number;
+}
 
-      if (params?.query) {
-        const q = params.query.toLowerCase();
-        results = results.filter(
-          (s) =>
-            s.name.toLowerCase().includes(q) ||
-            s.firmName.toLowerCase().includes(q) ||
-            s.practiceAreas.some((p) => p.toLowerCase().includes(q)) ||
-            s.specialisms.some((sp) => sp.toLowerCase().includes(q)) ||
-            s.location.city.toLowerCase().includes(q)
-        );
-      }
+interface ApiPracticeAreaRef {
+  id: number;
+  name: string;
+  slug: string;
+}
 
-      if (params?.practiceArea) {
-        results = results.filter((s) =>
-          s.practiceAreas.some((p) => p.toLowerCase() === params.practiceArea?.toLowerCase())
-        );
-      }
+interface ApiSolicitorListItem {
+  id: number;
+  name: string;
+  firm_name: string;
+  job_title: string;
+  avatar: string | null;
+  sra_number: string;
+  is_verified: boolean;
+  google_rating: number;
+  google_reviews_count: number;
+  show_google_rating: boolean;
+  location: string;
+  city: string;
+  postcode: string;
+  bio_snippet?: string;
+  practice_areas: ApiPracticeAreaRef[];
+  offers_free_consultation: boolean;
+  hourly_rate: number;
+  consultation_fee: number;
+  fee_description: string;
+  profile_url?: string;
+}
 
-      if (params?.location) {
-        const loc = params.location.toLowerCase();
-        results = results.filter(
-          (s) =>
-            s.location.city.toLowerCase().includes(loc) ||
-            s.location.postcode.toLowerCase().includes(loc)
-        );
-      }
+interface ApiSolicitorListResponse {
+  success: boolean;
+  data: ApiSolicitorListItem[];
+  meta: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
 
-      if (params?.freeConsultationOnly) {
-        results = results.filter((s) => s.feeStructure.consultationType === 'free');
-      }
+interface ApiCompareSolicitorItem {
+  id: number;
+  name: string;
+  firm_name: string;
+  job_title: string;
+  avatar: string | null;
+  location: string;
+  city: string;
+  postcode: string;
+  sra_number: string;
+  is_verified: boolean;
+  google_rating: number;
+  google_reviews_count: number;
+  show_google_rating: boolean;
+  offers_free_consultation: boolean;
+  hourly_rate: number;
+  consultation_fee: number;
+  fee_description: string;
+  experience_years: number;
+  practice_areas: string[];
+  bio: string;
+}
 
-      if (params?.videoConsultationOnly) {
-        results = results.filter((s) => s.videoConsultationAvailable);
-      }
+interface ApiCompareResponse {
+  success: boolean;
+  count: number;
+  data: ApiCompareSolicitorItem[];
+}
 
-      if (params?.sraVerifiedOnly) {
-        results = results.filter((s) => s.isSraVerified);
-      }
-
-      if (params?.maxHourlyRate) {
-        results = results.filter(
-          (s) => !s.feeStructure.hourlyRateFrom || s.feeStructure.hourlyRateFrom <= (params.maxHourlyRate || 999)
-        );
-      }
-
-      if (params?.minRating) {
-        results = results.filter((s) => s.rating >= (params.minRating || 0));
-      }
-
-      if (params?.languages && params.languages.length > 0) {
-        results = results.filter((s) =>
-          params.languages!.some((lang) => s.languages.includes(lang))
-        );
-      }
-
-      if (params?.sortBy === 'rating') {
-        results.sort((a, b) => b.rating - a.rating);
-      } else if (params?.sortBy === 'price_low') {
-        results.sort(
-          (a, b) => (a.feeStructure.hourlyRateFrom || 0) - (b.feeStructure.hourlyRateFrom || 0)
-        );
-      } else if (params?.sortBy === 'price_high') {
-        results.sort(
-          (a, b) => (b.feeStructure.hourlyRateFrom || 0) - (a.feeStructure.hourlyRateFrom || 0)
-        );
-      } else if (params?.sortBy === 'distance') {
-        results.sort(
-          (a, b) => (a.location.distanceMiles || 0) - (b.location.distanceMiles || 0)
-        );
-      }
-
-      return {
-        items: results,
-        total: results.length,
+interface ApiSolicitorDetailResponse {
+  success: boolean;
+  data: ApiSolicitorListItem & {
+    bio?: string;
+    experience_years?: number;
+    office_address?: string;
+    website?: string;
+    public_email?: string;
+    phone?: string;
+    firm_sra_number?: string;
+    overview?: {
+      headline: string;
+      bio: string;
+      can_help_with: string[];
+    };
+    services_and_specialisms?: Array<{
+      id: number;
+      name: string;
+      slug: string;
+      description: string;
+      specialisms: string[];
+    }>;
+    fees_and_pricing?: {
+      offers_free_consultation: boolean;
+      hourly_rate: number;
+      consultation_fee: number;
+      fee_description: string;
+      disclaimer?: string;
+      more_solicitors_link?: {
+        text: string;
+        url: string;
       };
+      tiers: Array<{
+        type: string;
+        badge: string;
+        practice_area: string;
+        title: string;
+        price_display: string;
+        vat_note?: string;
+        details?: string;
+      }>;
+    };
+    location_details?: {
+      office_address: string;
+      service_area: string;
+      phone: string;
+      email: string;
+      map_preview?: {
+        title: string;
+        latitude: number;
+        longitude: number;
+        map_url: string | null;
+      };
+    };
+    client_reviews?: {
+      show_google_rating: boolean;
+      google_rating: number;
+      google_reviews_count: number;
+      source_label?: string;
+      source_badge?: string;
+      disclaimer?: string;
+      see_all_url?: string;
+      reviews: Array<{
+        author_name: string;
+        author_initial?: string;
+        rating: number;
+        relative_time: string;
+        source?: string;
+        text: string;
+      }>;
+    };
+  };
+}
+
+const getInitials = (name: string) =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
+const mapListItemToSolicitor = (item: ApiSolicitorListItem): Solicitor => {
+  const idStr = String(item.id);
+  const practiceNames = (item.practice_areas || []).map((pa) => pa.name);
+
+  return {
+    id: idStr,
+    slug: idStr,
+    name: item.name,
+    title: item.job_title,
+    firmName: item.firm_name,
+    sraNumber: item.sra_number,
+    isSraVerified: item.is_verified,
+    avatarUrl: item.avatar || undefined,
+    avatarInitials: getInitials(item.name),
+    bio: item.bio_snippet || '',
+    yearsExperience: 0,
+    location: {
+      addressLine1: item.location,
+      city: item.city,
+      postcode: item.postcode,
+      latitude: 0,
+      longitude: 0,
+    },
+    practiceAreas: practiceNames,
+    specialisms: practiceNames,
+    languages: ['English'],
+    rating: item.google_rating ?? 0,
+    reviewCount: item.google_reviews_count ?? 0,
+    showGoogleRating: item.show_google_rating,
+    feeDescription: item.fee_description,
+    profileUrl: item.profile_url || `/solicitors/${idStr}`,
+    responseRatePercent: 98,
+    averageResponseTime: 'Within 2 hours',
+    phone: '',
+    email: '',
+    acceptingNewClients: true,
+    videoConsultationAvailable: true,
+    feeStructure: {
+      consultationType: item.offers_free_consultation ? 'free' : 'paid',
+      consultationFee: item.consultation_fee,
+      hourlyRateFrom: item.hourly_rate,
+      legalAidAvailable: false,
+      noWinNoFeeAvailable: false,
+      customFees: [],
+    },
+    reviews: [],
+  };
+};
+
+const mapCompareItemToSolicitor = (item: ApiCompareSolicitorItem): Solicitor => {
+  const idStr = String(item.id);
+  return {
+    id: idStr,
+    slug: idStr,
+    name: item.name,
+    title: item.job_title,
+    firmName: item.firm_name,
+    sraNumber: item.sra_number,
+    isSraVerified: item.is_verified,
+    avatarUrl: item.avatar || undefined,
+    avatarInitials: getInitials(item.name),
+    bio: item.bio || '',
+    yearsExperience: item.experience_years ?? 0,
+    location: {
+      addressLine1: item.location,
+      city: item.city,
+      postcode: item.postcode,
+      latitude: 0,
+      longitude: 0,
+    },
+    practiceAreas: item.practice_areas || [],
+    specialisms: item.practice_areas || [],
+    languages: ['English'],
+    rating: item.google_rating ?? 0,
+    reviewCount: item.google_reviews_count ?? 0,
+    showGoogleRating: item.show_google_rating,
+    feeDescription: item.fee_description,
+    profileUrl: `/solicitors/${idStr}`,
+    responseRatePercent: 98,
+    averageResponseTime: 'Within 2 hours',
+    phone: '',
+    email: '',
+    acceptingNewClients: true,
+    videoConsultationAvailable: true,
+    feeStructure: {
+      consultationType: item.offers_free_consultation ? 'free' : 'paid',
+      consultationFee: item.consultation_fee,
+      hourlyRateFrom: item.hourly_rate,
+      legalAidAvailable: false,
+      noWinNoFeeAvailable: false,
+      customFees: [],
+    },
+    reviews: [],
+  };
+};
+
+const mapDetailToSolicitor = (item: ApiSolicitorDetailResponse['data']): Solicitor => {
+  const base = mapListItemToSolicitor(item);
+  const specialismsFromServices =
+    item.services_and_specialisms?.flatMap((s) => s.specialisms) || [];
+
+  return {
+    ...base,
+    bio: item.overview?.bio || item.bio || item.bio_snippet || '',
+    yearsExperience: item.experience_years ?? 0,
+    phone: item.location_details?.phone || item.phone || '',
+    email: item.location_details?.email || item.public_email || '',
+    websiteUrl: item.website,
+    sraNumber: item.firm_sra_number || item.sra_number,
+    specialisms:
+      item.overview?.can_help_with?.length
+        ? item.overview.can_help_with
+        : specialismsFromServices.length
+          ? specialismsFromServices
+          : base.specialisms,
+    location: {
+      addressLine1: item.location_details?.office_address || item.office_address || item.location,
+      city: item.city,
+      postcode: item.postcode,
+      latitude: item.location_details?.map_preview?.latitude ?? 0,
+      longitude: item.location_details?.map_preview?.longitude ?? 0,
+    },
+    overview: item.overview
+      ? {
+          headline: item.overview.headline,
+          bio: item.overview.bio,
+          canHelpWith: item.overview.can_help_with || [],
+        }
+      : undefined,
+    servicesAndSpecialisms: item.services_and_specialisms,
+    feesAndPricing: item.fees_and_pricing
+      ? {
+          offersFreeConsultation: item.fees_and_pricing.offers_free_consultation,
+          hourlyRate: item.fees_and_pricing.hourly_rate,
+          consultationFee: item.fees_and_pricing.consultation_fee,
+          feeDescription: item.fees_and_pricing.fee_description,
+          disclaimer: item.fees_and_pricing.disclaimer,
+          moreSolicitorsLink: item.fees_and_pricing.more_solicitors_link,
+          tiers: (item.fees_and_pricing.tiers || []).map((tier) => ({
+            type: tier.type,
+            badge: tier.badge,
+            practiceArea: tier.practice_area,
+            title: tier.title,
+            priceDisplay: tier.price_display,
+            vatNote: tier.vat_note,
+            details: tier.details,
+          })),
+        }
+      : undefined,
+    locationDetails: item.location_details
+      ? {
+          officeAddress: item.location_details.office_address,
+          serviceArea: item.location_details.service_area,
+          phone: item.location_details.phone,
+          email: item.location_details.email,
+          mapPreview: item.location_details.map_preview
+            ? {
+                title: item.location_details.map_preview.title,
+                latitude: item.location_details.map_preview.latitude,
+                longitude: item.location_details.map_preview.longitude,
+                mapUrl: item.location_details.map_preview.map_url,
+              }
+            : undefined,
+        }
+      : undefined,
+    clientReviews: item.client_reviews
+      ? {
+          showGoogleRating: item.client_reviews.show_google_rating,
+          googleRating: item.client_reviews.google_rating,
+          googleReviewsCount: item.client_reviews.google_reviews_count,
+          sourceLabel: item.client_reviews.source_label,
+          sourceBadge: item.client_reviews.source_badge,
+          disclaimer: item.client_reviews.disclaimer,
+          seeAllUrl: item.client_reviews.see_all_url,
+          reviews: (item.client_reviews.reviews || []).map((rev, idx) => ({
+            id: `rev-${idx}`,
+            authorName: rev.author_name,
+            authorInitial: rev.author_initial,
+            rating: rev.rating,
+            relativeTime: rev.relative_time,
+            source: rev.source,
+            text: rev.text,
+          })),
+        }
+      : undefined,
+  };
+};
+
+export const solicitorApi = {
+  searchSolicitors: async (params?: SolicitorFilterParams): Promise<SolicitorSearchResult> => {
+    const queryParams: Record<string, string | number> = {
+      page: params?.page || 1,
+      per_page: params?.perPage || 10,
+    };
+
+    if (params?.query) queryParams.q = params.query;
+    if (params?.location) queryParams.location = params.location;
+    if (params?.practiceArea) queryParams.practice_areas = params.practiceArea;
+    if (params?.feeType) queryParams.fee_structure = params.feeType;
+    if (params?.freeConsultationOnly) queryParams.free_consultation = 1;
+    if (params?.priceRange) queryParams.price_range = params.priceRange;
+    if (params?.minRating) queryParams.min_rating = params.minRating;
+    if (params?.sortBy) queryParams.sort_by = params.sortBy;
+
+    const response = await apiClient.get<ApiSolicitorListResponse>(
+      ENDPOINTS.PUBLIC.SOLICITORS,
+      {
+        params: queryParams,
+        withCredentials: false,
+      }
+    );
+
+    if (!response.data?.success) {
+      throw new Error('Failed to fetch solicitors');
     }
+
+    const items = (response.data.data || []).map(mapListItemToSolicitor);
+    const meta = response.data.meta || {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: items.length,
+    };
+
+    return {
+      items,
+      total: meta.total,
+      currentPage: meta.current_page,
+      lastPage: meta.last_page,
+      perPage: meta.per_page,
+    };
   },
 
-  getSolicitorBySlug: async (slug: string): Promise<Solicitor> => {
-    try {
-      const response = await apiClient.get<Solicitor>(ENDPOINTS.PUBLIC.SOLICITOR_BY_SLUG(slug));
-      return response.data;
-    } catch {
-      const found = MOCK_SOLICITORS.find((s) => s.slug === slug || s.id === slug);
-      if (!found) {
-        return MOCK_SOLICITORS[0]; // fallback
+  compareSolicitors: async (ids: string[]): Promise<Solicitor[]> => {
+    if (!ids.length) return [];
+    const response = await apiClient.get<ApiCompareResponse>(
+      ENDPOINTS.PUBLIC.SOLICITORS_COMPARE,
+      {
+        params: { ids: ids.slice(0, 4).join(',') },
+        withCredentials: false,
       }
-      return found;
+    );
+
+    if (!response.data?.success) {
+      throw new Error('Failed to fetch solicitor comparison');
     }
+
+    return (response.data.data || []).map(mapCompareItemToSolicitor);
+  },
+
+  getSolicitorBySlug: async (idOrSlug: string): Promise<Solicitor> => {
+    const response = await apiClient.get<ApiSolicitorDetailResponse>(
+      ENDPOINTS.PUBLIC.SOLICITOR_BY_SLUG(idOrSlug),
+      { withCredentials: false }
+    );
+
+    if (!response.data?.success || !response.data?.data) {
+      throw new Error('Solicitor profile not found');
+    }
+
+    return mapDetailToSolicitor(response.data.data);
   },
 
   getFeaturedSolicitors: async (): Promise<Solicitor[]> => {
