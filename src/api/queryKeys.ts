@@ -14,6 +14,7 @@ export const QUERY_KEYS = {
   },
   practiceAreas: {
     all: () => ['practice-areas'] as const,
+    groupwise: () => ['practice-areas', 'groupwise'] as const,
   },
   clientAccount: () => ['client-portal', 'account'] as const,
   clientPortal: {

@@ -1,7 +1,13 @@
 import { apiClient } from '../../../api/axiosClient';
 import { ENDPOINTS } from '../../../api/endpoints';
 import { HomepageApiResponse, HomepageData } from '../../../types/homepage.types';
-import { PracticeArea } from '../../../types/practiceArea.types';
+import {
+  ApiGroupwisePracticeAreasResponse,
+  ApiPracticeAreaItem,
+  ApiPracticeAreasResponse,
+  ApiPracticeCategoryGroup,
+  PracticeArea,
+} from '../../../types/practiceArea.types';
 
 export const MOCK_PRACTICE_AREAS: PracticeArea[] = [
   {
@@ -113,6 +119,28 @@ export const publicApi = {
     });
     if (!response.data?.success || !response.data?.data) {
       throw new Error('Failed to load homepage data');
+    }
+    return response.data.data;
+  },
+
+  getAllPracticeAreas: async (): Promise<ApiPracticeAreaItem[]> => {
+    const response = await apiClient.get<ApiPracticeAreasResponse>(
+      ENDPOINTS.PUBLIC.PRACTICE_AREAS,
+      { withCredentials: false }
+    );
+    if (!response.data?.success || !Array.isArray(response.data?.data)) {
+      throw new Error('Failed to load practice areas');
+    }
+    return response.data.data;
+  },
+
+  getGroupwisePracticeAreas: async (): Promise<ApiPracticeCategoryGroup[]> => {
+    const response = await apiClient.get<ApiGroupwisePracticeAreasResponse>(
+      ENDPOINTS.PUBLIC.GROUPWISE_PRACTICE_AREAS,
+      { withCredentials: false }
+    );
+    if (!response.data?.success || !Array.isArray(response.data?.data)) {
+      throw new Error('Failed to load grouped practice areas');
     }
     return response.data.data;
   },

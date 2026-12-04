@@ -19,7 +19,8 @@ export const ENDPOINTS = {
     SOLICITORS: '/api/solicitors',
     SOLICITORS_COMPARE: '/api/solicitors/compare',
     SOLICITOR_BY_SLUG: (slug: string | number) => `/api/solicitors/${slug}`,
-    PRACTICE_AREAS: '/practice-areas',
+    PRACTICE_AREAS: '/api/practice-areas',
+    GROUPWISE_PRACTICE_AREAS: '/api/groupwise/practice-areas',
     FEATURED_SOLICITORS: '/solicitors/featured',
   },
 
