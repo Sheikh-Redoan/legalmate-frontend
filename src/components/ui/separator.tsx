@@ -1,19 +1,18 @@
-"use client"
-
-import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
+import * as React from "react"
 import { cn } from "cn"
 
-function Separator({
-  className,
-  orientation = "horizontal",
-  ...props
-}: SeparatorPrimitive.Props) {
+interface SeparatorProps extends React.HTMLAttributes<HTMLHRElement> {
+  orientation?: "horizontal" | "vertical"
+}
+
+function Separator({ className, orientation = "horizontal", ...props }: SeparatorProps) {
   return (
-    <SeparatorPrimitive
+    <hr
       data-slot="separator"
-      orientation={orientation}
+      data-orientation={orientation}
       className={cn(
-        "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
+        "shrink-0 bg-border border-none",
+        orientation === "horizontal" ? "h-px w-full" : "w-px self-stretch",
         className
       )}
       {...props}
@@ -22,3 +21,4 @@ function Separator({
 }
 
 export { Separator }
+export type { SeparatorProps }
