@@ -9,13 +9,15 @@ import { ListingActivityCard } from '../components/ListingActivityCard';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { Link } from 'react-router-dom';
-import { MessageSquare, Calendar, ArrowRight } from 'lucide-react';
+import { MessageSquare, ArrowRight } from 'lucide-react';
 
 export const OverviewPage: React.FC = () => {
   const { data: overview, isLoading } = useQuery({
     queryKey: QUERY_KEYS.lawyerPortal.overview(),
     queryFn: lawyerPortalApi.getOverview,
   });
+
+  console.log('Overview data:', overview);
 
   const { data: enquiries } = useQuery({
     queryKey: QUERY_KEYS.lawyerPortal.enquiries(),
