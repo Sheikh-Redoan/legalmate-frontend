@@ -1,89 +1,59 @@
-import React, { useState } from 'react';
-import { Calendar, Clock, Video, Phone, MapPin, ChevronRight } from 'lucide-react';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
-import { Avatar } from '@/components/ui/Avatar';
+import { useState } from 'react';
+import { Video, Calendar } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { StatusBadge } from '@/components/domain/StatusBadge';
+import { formatDateUk } from '@/utils/formatters';
+import type { Appointment } from '@/types/clientPortal.types';
 import { AppointmentDetailModal } from './Modals/AppointmentDetailModal';
-import type { ClientAppointment } from '@/types/clientPortal.types';
 
-interface AppointmentsListProps {
-  appointments: ClientAppointment[];
-}
-
-const methodIcon = (method: string) => {
-  if (method === 'video') return <Video className="w-4 h-4" />;
-  if (method === 'phone') return <Phone className="w-4 h-4" />;
-  return <MapPin className="w-4 h-4" />;
-};
-
-const statusConfig: Record<string, { label: string; color: string }> = {
-  upcoming: { label: 'Upcoming', color: 'bg-blue-100 text-blue-800' },
-  completed: { label: 'Completed', color: 'bg-green-100 text-green-800' },
-  cancelled: { label: 'Cancelled', color: 'bg-red-100 text-red-800' },
-  pending: { label: 'Pending', color: 'bg-yellow-100 text-yellow-800' },
-};
-
-export const AppointmentsList: React.FC<AppointmentsListProps> = ({ appointments }) => {
-  const [selected, setSelected] = useState<ClientAppointment | null>(null);
-
-  if (appointments.length === 0) {
-    return (
-      <div className="text-center py-16 text-gray-500">
-        <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-        <p className="text-lg font-medium">No appointments yet</p>
-        <p className="text-sm mt-1">Book a consultation with a solicitor to get started.</p>
-      </div>
-    );
-  }
-
+export function AppointmentsList({ appointments }: { appointments: Appointment[] }) {
+  const [selected, setSelected] = useState<Appointment | null>(null);
+  if (!appointments.length)
+    return <p className="rounded-xl bg-white border p-6">No appointments yet.</p>;
   return (
     <>
-      <div className="space-y-3">
-        {appointments.map((appt) => {
-          const cfg = statusConfig[appt.status] ?? { label: appt.status, color: 'bg-gray-100 text-gray-700' };
-          return (
-            <Card
-              key={appt.id}
-              className="p-4 hover:shadow-md transition-shadow cursor-pointer"
-              onClick={() => setSelected(appt)}
-            >
-              <div className="flex items-center gap-4">
-                <Avatar name={appt.solicitorName} size="md" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <p className="font-semibold text-navy-900 truncate">{appt.solicitorName}</p>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${cfg.color}`}>{cfg.label}</span>
-                  </div>
-                  <p className="text-sm text-gray-500 truncate">{appt.practiceArea}</p>
-                  <div className="flex items-center gap-4 mt-1 text-xs text-gray-500 flex-wrap">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {appt.date}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {appt.time}
-                    </span>
-                    <span className="flex items-center gap-1 capitalize">
-                      {methodIcon(appt.method)}
-                      {appt.method}
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-gray-400 flex-shrink-0" />
+      <div className="grid gap-5 md:grid-cols-2">
+        {appointments.map((a) => (
+          <article
+            key={a.id}
+            className="bg-white rounded-2xl border border-slate-200 p-5 shadow-md text-sm"
+          >
+            <div className="flex items-start gap-3">
+              <span className="p-3.5 rounded-xl bg-legalBlue text-white">
+                {a.type === 'video' ? <Video size={18} /> : <Calendar size={18} />}
+              </span>
+              <div className="flex-1">
+                <h3 className="font-serif text-lg font-semibold">
+                  {formatDateUk(a.date)} · {a.timeSlot}
+                </h3>
+                <p className="capitalize text-slate-500">
+                  {a.type.replace('_', ' ')} consultation
+                  {a.durationMinutes ? ` · ${a.durationMinutes} min` : ''}
+                </p>
               </div>
-            </Card>
-          );
-        })}
+              <StatusBadge status={a.status} compact />
+            </div>
+            <p className="mt-4">
+              With <strong>{a.solicitorName}</strong>, {a.firmName}
+            </p>
+            <p className="text-slate-500">
+              Ref {a.reference || a.id}
+              {a.feeDescription && ` · ${a.feeDescription}`}
+            </p>
+            <div className="mt-4 border-t pt-4 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" onClick={() => setSelected(a)}>
+                View details
+              </Button>
+              {!['cancelled', 'completed'].includes(a.status) && (
+                <span className="text-xs text-slate-500">Contact the firm to cancel.</span>
+              )}
+            </div>
+          </article>
+        ))}
       </div>
-
       {selected && (
-        <AppointmentDetailModal
-          appointment={selected}
-          isOpen={!!selected}
-          onClose={() => setSelected(null)}
-        />
+        <AppointmentDetailModal appointment={selected} isOpen onClose={() => setSelected(null)} />
       )}
     </>
   );
-};
+}

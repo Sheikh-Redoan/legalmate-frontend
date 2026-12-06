@@ -3,8 +3,6 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { authApi } from '../services/authApi';
 import { useToast } from '../../../context/ToastContext';
 import {
-  ClientLoginPayload,
-  ClientVerifySmsPayload,
   SolicitorLoginPayload,
   SolicitorOtpPayload,
   SolicitorRegisterPayload,
@@ -14,29 +12,6 @@ export function useAuth() {
   const { user, token, isAuthenticated, login, logout } = useAuthStore();
   const { success, error } = useToast();
   const navigate = useNavigate();
-
-  const handleClientLoginSendSms = async (payload: ClientLoginPayload) => {
-    try {
-      await authApi.sendClientSms(payload);
-      success('SMS Sent', `A 6-digit verification code was sent to ${payload.phone}`);
-      navigate(`/verify-sms?phone=${encodeURIComponent(payload.phone)}`);
-    } catch (err: any) {
-      error('Failed to send SMS', err.message || 'Please check your phone number.');
-      throw err;
-    }
-  };
-
-  const handleClientVerifySms = async (payload: ClientVerifySmsPayload) => {
-    try {
-      const { user, token } = await authApi.verifyClientSms(payload);
-      login(user, token);
-      success('Signed In', `Welcome back, ${user.name}`);
-      navigate('/account');
-    } catch (err: any) {
-      error('Verification Failed', 'Incorrect or expired SMS code. Try again.');
-      throw err;
-    }
-  };
 
   const handleSolicitorRegister = async (payload: SolicitorRegisterPayload) => {
     try {
@@ -77,8 +52,6 @@ export function useAuth() {
     token,
     isAuthenticated,
     logout,
-    handleClientLoginSendSms,
-    handleClientVerifySms,
     handleSolicitorRegister,
     handleSolicitorVerifyOtp,
     handleSolicitorLogin,

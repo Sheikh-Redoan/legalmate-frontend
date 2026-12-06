@@ -1,84 +1,72 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Phone, ArrowRight, ShieldCheck } from 'lucide-react';
-import { AuthSplitLayout } from '../../../components/layout/AuthSplitLayout';
-import { clientLoginSchema, ClientLoginFormValues } from '../validation/clientAuthSchemas';
-import { useAuth } from '../hooks/useAuth';
-import { Input } from '../../../components/ui/Input';
-import { Button } from '../../../components/ui/Button';
+import { useMutation } from '@tanstack/react-query';
+import { clientLoginSchema } from '../validation/clientAuthSchemas';
+import { authApi } from '../services/authApi';
+import { ClientAuthLayout } from '../components/ClientAuthLayout';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { apiErrorMessage } from '@/api/axiosClient';
+import { useAuthStore } from '@/stores/useAuthStore';
 
-export const ClientLoginPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const { handleClientLoginSendSms } = useAuth();
-
+export function ClientLoginPage() {
+  const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ClientLoginFormValues>({
-    resolver: zodResolver(clientLoginSchema),
-    defaultValues: {
-      phone: '07123456789',
+  } = useForm({ resolver: zodResolver(clientLoginSchema) });
+  const login = useMutation({
+    mutationFn: authApi.loginClient,
+    onSuccess: ({ user, token }) => {
+      useAuthStore.getState().login(user, token);
+      navigate('/my-account', { replace: true });
     },
   });
-
-  const onSubmit = async (data: ClientLoginFormValues) => {
-    try {
-      setLoading(true);
-      await handleClientLoginSendSms({ phone: data.phone });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <AuthSplitLayout
-      title="Client Portal Sign In"
-      subtitle="Enter your UK mobile number to receive a secure 6-digit one-time login code. No passwords required."
-      heroBadge="Passwordless Authentication"
-      heroHeading="Track your legal enquiries and appointments in real-time."
-      heroDescription="Manage active matters, review transparent fee quotes from SRA-regulated solicitors, and access video consultations securely."
-    >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-        <Input
-          label="UK Mobile Number"
-          placeholder="07123 456789"
-          type="tel"
-          leftIcon={<Phone className="w-4 h-4 text-slate-400" />}
-          helperText="We will send an SMS with your one-time 6-digit access code."
-          error={errors.phone?.message}
-          {...register('phone')}
-        />
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full font-bold"
-          isLoading={loading}
-          rightIcon={<ArrowRight className="w-4 h-4" />}
-        >
-          Send Verification Code
-        </Button>
-
-        <div className="pt-4 text-center space-y-3">
-          <p className="text-xs text-slate-500">
-            Don't have an account?{' '}
-            <Link to="/register" className="font-semibold text-brand-700 hover:underline">
-              Create an account
-            </Link>
+    <ClientAuthLayout
+      title="Welcome Back"
+      subtitle="Enter your email address and password to sign in."
+      footer={
+        <>
+          <p>
+            New here? <Link to="/register">Create an account</Link>
           </p>
-
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Encrypted UK SMS Gateway with 256-bit SSL</span>
-          </div>
-        </div>
+          <p className="mt-8">
+            <ShieldCheck className="inline size-4 text-emerald-600" /> Are you a solicitor? Use the
+            separate <Link to="/solicitor/login">Solicitor sign in</Link>.
+          </p>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit((data) => login.mutate(data))} className="space-y-4">
+        <Input
+          required
+          label="Email address"
+          type="email"
+          autoComplete="username"
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Input
+          required
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        {login.isError && (
+          <p role="alert" className="text-sm text-red-700">
+            {apiErrorMessage(login.error)}
+          </p>
+        )}
+        <Button className="w-full bg-legalBlue" isLoading={login.isPending}>
+          Sign in
+        </Button>
       </form>
-    </AuthSplitLayout>
+    </ClientAuthLayout>
   );
-};
-
-export default ClientLoginPage;
+}

@@ -1,95 +1,64 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { QUERY_KEYS } from '@/api/queryKeys';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { clientPortalApi } from '../services/clientPortalApi';
 import { AccountHeader } from '../components/AccountHeader';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { SEOHead } from '@/components/seo/SEOHead';
-import type { ClientAccountData } from '@/types/clientPortal.types';
-import { User, Bookmark, MessageSquare, Calendar } from 'lucide-react';
 import { BasicInfoTab } from './tabs/BasicInfoTab';
 import { SavedSolicitorsTab } from './tabs/SavedSolicitorsTab';
 import { MyEnquiriesTab } from './tabs/MyEnquiriesTab';
 import { AppointmentsTab } from './tabs/AppointmentsTab';
 
-type TabKey = 'info' | 'saved' | 'enquiries' | 'appointments';
-
-const TABS: { key: TabKey; label: string; icon: React.ReactNode }[] = [
-  { key: 'info', label: 'Basic Info', icon: <User className="w-4 h-4" /> },
-  { key: 'saved', label: 'Saved Solicitors', icon: <Bookmark className="w-4 h-4" /> },
-  { key: 'enquiries', label: 'My Enquiries', icon: <MessageSquare className="w-4 h-4" /> },
-  { key: 'appointments', label: 'Appointments', icon: <Calendar className="w-4 h-4" /> },
-];
-
-export const MyAccountPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabKey>('info');
-
-  const { data: account, isLoading } = useQuery<ClientAccountData>({
-    queryKey: QUERY_KEYS.clientPortal.account(),
+const tabs = ['Basic Information', 'Saved Solicitors', 'My Enquiries', 'Appointments'] as const;
+export function MyAccountPage() {
+  const [tab, setTab] = useState<(typeof tabs)[number]>(tabs[0]);
+  const { user, token } = useAuthStore();
+  const { data, isError, refetch } = useQuery({
+    queryKey: [...QUERY_KEYS.clientPortal.account(), user?.id],
     queryFn: clientPortalApi.getAccountData,
+    enabled: !!token && user?.role === 'client' && tab !== tabs[0],
+    retry: false,
   });
-
-  if (isLoading || !account) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-12 w-full rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
-      </div>
-    );
-  }
-
-  // Adapt data for AccountHeader
-  const headerAccount = {
-    ...account,
-    name: account.profile.fullName,
-    email: account.profile.email,
-    phone: account.profile.phone,
-  };
-
+  if (!token || !user) return <Navigate to="/login" replace />;
+  if (user.role !== 'client') return <Navigate to="/solicitor/portal" replace />;
   return (
-    <>
-      <SEOHead title="My Account | LegalMate" description="Manage your LegalMate client portal account." />
-      <div className="min-h-screen bg-gray-50">
-        <AccountHeader profile={account.profile} onEditClick={() => {}} />
-
-        <div className="max-w-4xl mx-auto px-4 py-8">
-          {/* Tab nav */}
-          <div className="border-b border-gray-200 mb-8">
-            <nav className="-mb-px flex gap-1 overflow-x-auto">
-              {TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`flex items-center gap-2 whitespace-nowrap px-4 pb-3 text-sm font-medium border-b-2 transition-colors ${
-                    activeTab === tab.key
-                      ? 'border-blue-700 text-blue-700'
-                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                  }`}
-                >
-                  {tab.icon}
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
+    <div className="min-h-[calc(100dvh-5rem)] bg-[#f7f9fc] text-[#102d46]">
+      <SEOHead title="My Account" description="Manage your LegalMate account." noIndex />
+      <div className="mx-auto max-w-[1170px] px-5 pt-6 pb-12">
+        <AccountHeader user={user} />
+        <nav aria-label="Account sections" className="mt-3 mb-7 flex overflow-x-auto">
+          {tabs.map((item) => (
+            <button
+              key={item}
+              aria-current={tab === item ? 'page' : undefined}
+              onClick={() => setTab(item)}
+              className={`whitespace-nowrap px-4 py-2 text-sm font-semibold border-b-4 ${tab === item ? 'border-legalBlue' : 'border-transparent'}`}
+            >
+              {item}
+            </button>
+          ))}
+        </nav>
+        {tab === tabs[0] ? (
+          <BasicInfoTab user={user} />
+        ) : isError ? (
+          <div role="alert" className="rounded-xl bg-white border p-6">
+            {tab} could not be loaded.{' '}
+            <button onClick={() => refetch()} className="underline text-legalBlue">
+              Try again
+            </button>
           </div>
-
-          {/* Tab content */}
-          {activeTab === 'info' && <BasicInfoTab account={headerAccount as any} />}
-          {activeTab === 'saved' && <SavedSolicitorsTab saved={account.savedSolicitors} />}
-          {activeTab === 'enquiries' && <MyEnquiriesTab enquiries={account.enquiries} />}
-          {activeTab === 'appointments' && (
-            <AppointmentsTab
-              appointments={account.appointments.map((a) => ({
-                ...a,
-                time: a.timeSlot,
-                method: a.type,
-                practiceArea: 'Legal Consultation',
-              }))}
-            />
-          )}
-        </div>
+        ) : !data ? (
+          <p role="status">Loading {tab.toLowerCase()}…</p>
+        ) : tab === tabs[1] ? (
+          <SavedSolicitorsTab saved={data.savedSolicitors} />
+        ) : tab === tabs[2] ? (
+          <MyEnquiriesTab enquiries={data.enquiries} />
+        ) : (
+          <AppointmentsTab appointments={data.appointments} />
+        )}
       </div>
-    </>
+    </div>
   );
-};
+}

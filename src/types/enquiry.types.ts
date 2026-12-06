@@ -16,6 +16,11 @@ export interface EnquiryPayload {
 
 export interface Enquiry {
   id: string;
+  reference?: string;
+  subject?: string;
+  solicitorAvatar?: string;
+  solicitorPhone?: string;
+  solicitorEmail?: string;
   solicitorId: string;
   solicitorName: string;
   firmName: string;

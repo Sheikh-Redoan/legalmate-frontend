@@ -9,7 +9,7 @@ interface MyEnquiriesTabProps {
 export const MyEnquiriesTab: React.FC<MyEnquiriesTabProps> = ({ enquiries }) => {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-gray-900 mb-6">My Enquiries</h2>
+      <h2 className="text-2xl font-serif font-semibold mb-3">My enquiries ({enquiries.length})</h2>
       <EnquiriesTable enquiries={enquiries} />
     </div>
   );

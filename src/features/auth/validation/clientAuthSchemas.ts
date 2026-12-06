@@ -1,28 +1,24 @@
 import { z } from 'zod';
 
 export const clientLoginSchema = z.object({
-  phone: z
-    .string()
-    .min(10, 'Please enter a valid UK mobile number')
-    .regex(/^(\+44|0)7\d{9}$/, 'Must be a valid UK mobile number starting with 07 or +447'),
+  email: z.string().trim().email('Enter a valid email address'),
+  password: z.string().min(1, 'Enter your password'),
 });
-
-export const clientRegisterSchema = z.object({
-  fullName: z.string().min(2, 'Please enter your full name'),
-  email: z.string().email('Please enter a valid email address'),
-  phone: z
-    .string()
-    .min(10, 'Please enter a valid UK mobile number')
-    .regex(/^(\+44|0)7\d{9}$/, 'Must be a valid UK mobile number starting with 07 or +447'),
-  termsAccepted: z.boolean().refine((val) => val === true, {
-    message: 'You must agree to the Terms and Privacy Policy',
-  }),
-});
-
-export const clientVerifySmsSchema = z.object({
-  otp: z.string().length(6, 'Please enter the 6-digit verification code'),
-});
-
-export type ClientLoginFormValues = z.infer<typeof clientLoginSchema>;
+export const clientRegisterSchema = clientLoginSchema
+  .extend({
+    name: z.string().trim().min(2, 'Enter your full name'),
+    phone: z
+      .string()
+      .trim()
+      .refine(
+        (value) => /^(?:\+44|0)7\d{9}$/.test(value.replace(/\s/g, '')),
+        'Enter a UK mobile number starting with 07 or +447'
+      ),
+    password_confirmation: z.string(),
+    termsAccepted: z.boolean().refine(Boolean, 'Agree to the Terms and Privacy Policy to continue'),
+  })
+  .refine((value) => value.password === value.password_confirmation, {
+    path: ['password_confirmation'],
+    message: 'Passwords must match',
+  });
 export type ClientRegisterFormValues = z.infer<typeof clientRegisterSchema>;
-export type ClientVerifySmsFormValues = z.infer<typeof clientVerifySmsSchema>;

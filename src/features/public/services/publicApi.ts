@@ -8,6 +8,7 @@ import {
   ApiPracticeCategoryGroup,
   PracticeArea,
 } from '../../../types/practiceArea.types';
+import { ForSolicitorsApiResponse, ForSolicitorsData } from '../../../types/forSolicitors.types';
 
 export const MOCK_PRACTICE_AREAS: PracticeArea[] = [
   {
@@ -153,5 +154,16 @@ export const publicApi = {
       // Fallback mock
       return MOCK_PRACTICE_AREAS;
     }
+  },
+
+  getForSolicitorsData: async (): Promise<ForSolicitorsData> => {
+    const response = await apiClient.get<ForSolicitorsApiResponse>(
+      ENDPOINTS.PUBLIC.FOR_SOLICITORS,
+      { withCredentials: false }
+    );
+    if (!response.data?.success || !response.data?.data) {
+      throw new Error('Failed to load for-solicitors data');
+    }
+    return response.data.data;
   },
 };

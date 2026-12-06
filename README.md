@@ -1,5 +1,11 @@
 # React + TypeScript + Vite
 
+## Client accounts
+
+Set `VITE_API_BASE_URL` to the backend origin (default: `https://legalmate.jammersguild.com`). `/register` posts to `/api/register` with role `user`; `/verify` uses `/api/verify-email` and `/api/resend-otp`. After verification, `/login` exchanges email and password for a bearer token and opens `/my-account`.
+
+Basic information uses the authenticated user returned by login. Profile edits use the existing `PUT /client/profile` contract; the other tabs use `GET /client/account`. Failed requests do not display example records or report successful edits. Saved-list removal and appointment cancellation remain unavailable until their mutation contracts are confirmed.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

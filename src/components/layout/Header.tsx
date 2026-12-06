@@ -11,6 +11,7 @@ export const Header: React.FC = () => {
   const selectedSolicitors = useCompareStore((state) => state.selectedSolicitors);
   const navigate = useNavigate();
   const location = useLocation();
+  const accountHeader = location.pathname.replace(/\/$/, '') === '/my-account' && user?.role === 'client';
 
   const handleLogout = () => {
     logout();
@@ -28,15 +29,15 @@ export const Header: React.FC = () => {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-stone-950/85 backdrop-blur-[10px] border-b border-white/10 transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+    <header className={`sticky top-0 z-50 w-full backdrop-blur-[10px] border-b transition-all duration-300 ${accountHeader ? 'bg-white border-slate-200' : 'bg-stone-950/85 border-white/10'}`}>
+      <div className={accountHeader ? 'max-w-[1170px] mx-auto px-5' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-10'}>
         <div className="flex items-center justify-between h-18 sm:h-20">
           {/* Logo */}
           <Link
             to="/"
             className="flex items-center gap-2 group transition-transform active:scale-95"
           >
-            <span className="text-white text-2xl font-bold tracking-tight font-['Source_Sans_3',sans-serif]">
+            <span className={`text-2xl tracking-tight font-source ${accountHeader ? 'text-slate-900 font-medium' : 'text-white font-bold'}`}>
               LegalMate
             </span>
           </Link>
@@ -50,7 +51,7 @@ export const Header: React.FC = () => {
                   key={link.path}
                   to={link.path}
                   className={`text-base font-medium font-['Source_Sans_3',sans-serif] transition-colors duration-200 relative py-1 ${
-                    isActive
+                    accountHeader ? 'text-slate-900 hover:text-legalBlue' : isActive
                       ? 'text-white font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-0.5 after:bg-[#020DA8] after:rounded-full'
                       : 'text-white/80 hover:text-white'
                   }`}
@@ -63,7 +64,11 @@ export const Header: React.FC = () => {
 
           {/* Right Action Buttons */}
           <div className="hidden md:flex items-center gap-3">
-            {isAuthenticated && user ? (
+            {accountHeader && user ? <div className="flex items-center gap-3">
+              <details className="relative"><summary aria-label="Account menu" className="list-none flex items-center gap-1 cursor-pointer"><span className="grid place-items-center size-9 rounded-full bg-legalBlue text-white font-semibold">{user.avatarInitials.slice(0, 1)}</span><ChevronDown size={18} /></summary>
+                <div className="absolute right-0 top-full mt-2 rounded-lg border shadow-md p-2 bg-white whitespace-nowrap"><button className="px-3 py-1" onClick={handleLogout}>Sign out</button></div>
+              </details><Link to="/solicitor/register" className="rounded-lg bg-legalBlue text-white px-4 py-3 font-semibold">Join as a Solicitor</Link>
+            </div> : isAuthenticated && user ? (
               <div className="flex items-center gap-3">
                 {user.role === 'lawyer' ? (
                   <Link
@@ -138,7 +143,7 @@ export const Header: React.FC = () => {
           <div className="md:hidden flex items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer"
+              className={`p-2 rounded-lg transition-colors cursor-pointer ${accountHeader ? 'text-slate-900' : 'text-white/90 hover:text-white hover:bg-white/10'}`}
               aria-label="Toggle Menu"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}

@@ -4,7 +4,8 @@ import { Enquiry } from '../../../types/enquiry.types';
 import { StatusBadge } from '../../../components/domain/StatusBadge';
 import { Button } from '../../../components/ui/Button';
 import { EnquiryDetailModal } from './Modals/EnquiryDetailModal';
-import { Eye, MessageCircle } from 'lucide-react';
+import { ChevronRight, MessageCircle } from 'lucide-react';
+import { Avatar } from '@/components/ui/Avatar';
 
 export interface EnquiriesTableProps {
   enquiries: Enquiry[];
@@ -30,36 +31,46 @@ export const EnquiriesTable: React.FC<EnquiriesTableProps> = ({ enquiries }) => 
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-100 text-xs">
-            <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider">
+            <thead className="bg-slate-50 text-slate-500">
               <tr>
-                <th className="px-5 py-3.5 text-left">Solicitor & Matter</th>
-                <th className="px-5 py-3.5 text-left hidden sm:table-cell">Date Submitted</th>
+                <th className="px-5 py-3.5 text-left">Solicitor / Firm</th>
+                <th className="px-5 py-3.5 text-left">Subject</th>
+                <th className="px-5 py-3.5 text-left">Practice area</th>
+                <th className="px-5 py-3.5 text-left hidden sm:table-cell">Submitted</th>
                 <th className="px-5 py-3.5 text-left">Status</th>
-                <th className="px-5 py-3.5 text-right">Actions</th>
+                <th>
+                  <span className="sr-only">Details</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
               {enquiries.map((enq) => (
                 <tr key={enq.id} className="hover:bg-slate-50/60 transition-colors">
                   <td className="px-5 py-4">
-                    <p className="font-bold text-slate-900">{enq.solicitorName}</p>
-                    <p className="text-slate-500 text-[11px]">{enq.firmName}</p>
-                    <p className="text-brand-700 font-medium text-[11px] mt-0.5">{enq.practiceArea}</p>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={enq.solicitorName} src={enq.solicitorAvatar} />
+                      <div>
+                        <p className="font-serif font-semibold text-base">{enq.solicitorName}</p>
+                        <p className="text-slate-500">Ref {enq.reference || enq.id}</p>
+                      </div>
+                    </div>
                   </td>
+                  <td className="px-5 py-4 max-w-xs truncate">{enq.subject || 'Not provided'}</td>
+                  <td className="px-5 py-4">{enq.practiceArea}</td>
                   <td className="px-5 py-4 hidden sm:table-cell text-slate-500">
                     {formatDateUk(enq.createdAt)}
                   </td>
                   <td className="px-5 py-4">
-                    <StatusBadge status={enq.status} />
+                    <StatusBadge status={enq.status} compact />
                   </td>
                   <td className="px-5 py-4 text-right">
                     <Button
                       variant="ghost"
                       size="sm"
-                      leftIcon={<Eye className="w-3.5 h-3.5" />}
+                      aria-label={`View enquiry ${enq.reference || enq.id}`}
                       onClick={() => setSelectedEnquiry(enq)}
                     >
-                      View Progress
+                      <ChevronRight size={18} />
                     </Button>
                   </td>
                 </tr>

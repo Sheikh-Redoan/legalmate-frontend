@@ -1,8 +1,10 @@
 export const ENDPOINTS = {
   // Auth
   AUTH: {
-    CLIENT_SEND_SMS: '/auth/client/send-sms',
-    CLIENT_VERIFY_SMS: '/auth/client/verify-sms',
+    CLIENT_REGISTER: '/api/register',
+    CLIENT_LOGIN: '/api/login',
+    CLIENT_VERIFY_EMAIL: '/api/verify-email',
+    CLIENT_RESEND_OTP: '/api/resend-otp',
     SOLICITOR_REGISTER: '/auth/solicitor/register',
     SOLICITOR_VERIFY_EMAIL: '/auth/solicitor/verify-email',
     SOLICITOR_RESEND_OTP: '/auth/solicitor/resend-otp',
@@ -22,6 +24,7 @@ export const ENDPOINTS = {
     PRACTICE_AREAS: '/api/practice-areas',
     GROUPWISE_PRACTICE_AREAS: '/api/groupwise/practice-areas',
     FEATURED_SOLICITORS: '/solicitors/featured',
+    FOR_SOLICITORS: '/api/for-solicitors',
   },
 
   // Enquiries

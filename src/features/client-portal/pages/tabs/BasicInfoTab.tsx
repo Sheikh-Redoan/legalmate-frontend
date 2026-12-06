@@ -1,51 +1,42 @@
-import React, { useState } from 'react';
-import { User, Mail, Phone, Edit2 } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { EditBasicInfoModal } from '../../components/Modals/EditBasicInfoModal';
-import type { ClientAccount } from '@/types/clientPortal.types';
+import type { UserSession } from '@/types/auth.types';
 
-interface BasicInfoTabProps {
-  account: ClientAccount;
-}
-
-export const BasicInfoTab: React.FC<BasicInfoTabProps> = ({ account }) => {
-  const [editOpen, setEditOpen] = useState(false);
-
-  const fields = [
-    { icon: <User className="w-4 h-4" />, label: 'Full Name', value: account.name },
-    { icon: <Mail className="w-4 h-4" />, label: 'Email Address', value: account.email },
-    { icon: <Phone className="w-4 h-4" />, label: 'Phone Number', value: account.phone },
-  ];
-
+export function BasicInfoTab({ user }: { user: UserSession }) {
+  const [editing, setEditing] = useState(false);
   return (
-    <div className="max-w-xl">
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-lg font-semibold text-gray-900">Personal Information</h2>
-        <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-          <Edit2 className="w-4 h-4 mr-1.5" />
+    <section className="bg-white rounded-2xl shadow-md border border-slate-200 max-w-[614px] p-5 sm:p-8">
+      <div className="flex justify-between gap-3 items-start">
+        <div>
+          <h2 className="font-serif text-2xl font-semibold">Basic information</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Used when you contact solicitors or book consultations.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setEditing(true)}
+          leftIcon={<Pencil size={14} />}
+        >
           Edit
         </Button>
       </div>
-
-      <Card className="divide-y divide-gray-100">
-        {fields.map((f) => (
-          <div key={f.label} className="flex items-center gap-4 p-4">
-            <span className="text-gray-400 flex-shrink-0">{f.icon}</span>
-            <div className="min-w-0">
-              <p className="text-xs text-gray-500 mb-0.5">{f.label}</p>
-              <p className="text-sm font-medium text-gray-900 truncate">{f.value || '—'}</p>
-            </div>
+      <dl className="mt-6 border-y divide-y text-sm">
+        {[
+          ['Full name', user.name],
+          ['Phone number', user.phone],
+          ['Email', user.email],
+        ].map(([label, value]) => (
+          <div className="grid grid-cols-[30%_1fr] gap-2 py-4" key={label}>
+            <dt className="text-slate-500">{label}</dt>
+            <dd className="font-semibold break-words min-w-0">{value || 'Not provided'}</dd>
           </div>
         ))}
-      </Card>
-
-      <EditBasicInfoModal
-        isOpen={editOpen}
-        onClose={() => setEditOpen(false)}
-        profile={account.profile}
-        onSave={() => setEditOpen(false)}
-      />
-    </div>
+      </dl>
+      {editing && <EditBasicInfoModal user={user} onClose={() => setEditing(false)} />}
+    </section>
   );
-};
+}

@@ -1,121 +1,111 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User, Phone, Mail, ArrowRight } from 'lucide-react';
-import { AuthSplitLayout } from '../../../components/layout/AuthSplitLayout';
-import { clientRegisterSchema, ClientRegisterFormValues } from '../validation/clientAuthSchemas';
-import { useAuth } from '../hooks/useAuth';
-import { Input } from '../../../components/ui/Input';
-import { Checkbox } from '../../../components/ui/Checkbox';
-import { Button } from '../../../components/ui/Button';
+import { ClientAuthLayout } from '../components/ClientAuthLayout';
+import { clientRegisterSchema, type ClientRegisterFormValues } from '../validation/clientAuthSchemas';
+import { authApi } from '../services/authApi';
+import { Input } from '@/components/ui/Input';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { Button } from '@/components/ui/Button';
+import { apiErrorMessage } from '@/api/axiosClient';
 
-export const ClientRegisterPage: React.FC = () => {
-  const [loading, setLoading] = useState(false);
-  const { handleClientLoginSendSms } = useAuth();
-
+export function ClientRegisterPage() {
+  const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ClientRegisterFormValues>({
-    resolver: zodResolver(clientRegisterSchema),
-    defaultValues: {
-      fullName: '',
-      email: '',
-      phone: '',
-      termsAccepted: false,
-    },
+  } = useForm<ClientRegisterFormValues>({ resolver: zodResolver(clientRegisterSchema) });
+  const registration = useMutation({
+    mutationFn: authApi.registerClient,
+    onSuccess: (data) =>
+      navigate(`/verify?email=${encodeURIComponent(data.email)}`, {
+        state: { minutes: data.expires_in_minutes },
+      }),
   });
-
-  const onSubmit = async (data: ClientRegisterFormValues) => {
-    try {
-      setLoading(true);
-      await handleClientLoginSendSms({ phone: data.phone });
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <AuthSplitLayout
-      title="Create Client Account"
-      subtitle="Register to save solicitors to your shortlist, track enquiry statuses, and book video appointments."
-      heroBadge="Client Protection"
-      heroHeading="Compare, consult, and instruct solicitors with confidence."
-      heroDescription="Enjoy transparent fees, clear communication milestones, and verified SRA legal advice."
+    <ClientAuthLayout
+      title="Create your account"
+      subtitle="Enter your details. We’ll email you a code to verify your account."
+      footer={
+        <>
+          Already registered? <Link to="/login">Sign in</Link>
+        </>
+      }
     >
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        className="space-y-3"
+        onSubmit={handleSubmit(({ name, email, phone, password, password_confirmation }) =>
+          registration.mutate({ name, email, phone, password, password_confirmation })
+        )}
+      >
         <Input
-          label="Full Name"
-          placeholder="e.g. Alex Morgan"
-          leftIcon={<User className="w-4 h-4 text-slate-400" />}
-          error={errors.fullName?.message}
-          {...register('fullName')}
+          required
+          label="Full name"
+          autoComplete="name"
+          {...register('name')}
+          error={errors.name?.message}
         />
-
         <Input
-          label="Email Address"
-          type="email"
-          placeholder="name@example.co.uk"
-          leftIcon={<Mail className="w-4 h-4 text-slate-400" />}
-          error={errors.email?.message}
-          {...register('email')}
-        />
-
-        <Input
-          label="UK Mobile Phone"
+          required
+          label="UK mobile number"
           type="tel"
-          placeholder="07123 456789"
-          leftIcon={<Phone className="w-4 h-4 text-slate-400" />}
-          helperText="We will verify this number with a one-time SMS code."
-          error={errors.phone?.message}
+          autoComplete="tel"
           {...register('phone')}
+          error={errors.phone?.message}
         />
-
-        <div>
-          <Checkbox
-            label={
-              <span className="text-xs text-slate-600">
-                I agree to the{' '}
-                <Link to="/terms-conditions" className="text-brand-700 underline font-medium">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link to="/privacy-policy" className="text-brand-700 underline font-medium">
-                  Privacy Policy
-                </Link>
-                .
-              </span>
-            }
-            error={errors.termsAccepted?.message}
-            {...register('termsAccepted')}
-          />
-          {errors.termsAccepted && (
-            <p className="text-xs text-red-600 mt-1">{errors.termsAccepted.message}</p>
-          )}
-        </div>
-
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full font-bold mt-2"
-          isLoading={loading}
-          rightIcon={<ArrowRight className="w-4 h-4" />}
-        >
-          Create Account & Verify Phone
+        <Input
+          required
+          label="Email address"
+          type="email"
+          autoComplete="email"
+          {...register('email')}
+          error={errors.email?.message}
+        />
+        <Input
+          required
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          {...register('password')}
+          error={errors.password?.message}
+        />
+        <Input
+          required
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          {...register('password_confirmation')}
+          error={errors.password_confirmation?.message}
+        />
+        <Checkbox
+          required
+          id="client-terms"
+          label={
+            <>
+              I agree to the{' '}
+              <Link className="underline" to="/terms-conditions" target="_blank">
+                Terms
+              </Link>{' '}
+              and{' '}
+              <Link className="underline" to="/privacy-policy" target="_blank">
+                Privacy Policy
+              </Link>
+            </>
+          }
+          {...register('termsAccepted')}
+          error={errors.termsAccepted?.message}
+        />
+        {registration.isError && (
+          <p role="alert" className="text-sm text-red-700">
+            {apiErrorMessage(registration.error)}
+          </p>
+        )}
+        <Button className="w-full bg-legalBlue" isLoading={registration.isPending}>
+          Submit Registration
         </Button>
-
-        <p className="pt-3 text-center text-xs text-slate-500">
-          Already registered?{' '}
-          <Link to="/login" className="font-semibold text-brand-700 hover:underline">
-            Sign in here
-          </Link>
-        </p>
       </form>
-    </AuthSplitLayout>
+    </ClientAuthLayout>
   );
-};
-
-export default ClientRegisterPage;
+}

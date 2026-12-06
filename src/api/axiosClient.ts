@@ -1,4 +1,20 @@
 import axios, { AxiosError } from 'axios';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { ENDPOINTS } from './endpoints';
+
+const clientAuthPaths: string[] = [ENDPOINTS.AUTH.CLIENT_LOGIN, ENDPOINTS.AUTH.CLIENT_REGISTER, ENDPOINTS.AUTH.CLIENT_VERIFY_EMAIL, ENDPOINTS.AUTH.CLIENT_RESEND_OTP];
+
+export function apiErrorMessage(error: unknown) {
+  const detail = axios.isAxiosError(error) ? error.response?.data : error;
+  if (detail && typeof detail === 'object') {
+    if ('errors' in detail && detail.errors && typeof detail.errors === 'object') {
+      const messages = Object.values(detail.errors).flat().filter((item) => typeof item === 'string');
+      if (messages.length) return messages.join(' ');
+    }
+    if ('message' in detail && typeof detail.message === 'string') return detail.message;
+  }
+  return 'Unable to complete the request. Please try again.';
+}
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'https://legalmate.jammersguild.com',
@@ -13,7 +29,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('legalmate_auth_token');
-    if (token && config.headers) {
+    if (token && config.headers && !clientAuthPaths.includes(config.url ?? '')) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -25,8 +41,9 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('legalmate_auth_token');
+    if (error.response?.status === 401 && error.config?.headers.Authorization &&
+        error.config.headers.Authorization === `Bearer ${useAuthStore.getState().token}`) {
+      useAuthStore.getState().logout();
       if (
         !window.location.pathname.includes('/login') &&
         !window.location.pathname.includes('/solicitor/login')

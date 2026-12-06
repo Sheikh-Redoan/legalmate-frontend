@@ -14,12 +14,14 @@ export interface UserSession {
 }
 
 export interface ClientLoginPayload {
-  phone: string;
+  email: string;
+  password: string;
 }
 
-export interface ClientVerifySmsPayload {
+export interface ClientRegisterPayload extends ClientLoginPayload {
+  name: string;
   phone: string;
-  otp: string;
+  password_confirmation: string;
 }
 
 export interface SolicitorRegisterPayload {

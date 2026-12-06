@@ -16,6 +16,7 @@ export const QUERY_KEYS = {
     all: () => ['practice-areas'] as const,
     groupwise: () => ['practice-areas', 'groupwise'] as const,
   },
+  forSolicitors: () => ['for-solicitors'] as const,
   clientAccount: () => ['client-portal', 'account'] as const,
   clientPortal: {
     account: () => ['client-portal', 'account'] as const,

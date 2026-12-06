@@ -36,6 +36,9 @@ export const useAuthStore = create<AuthState>()(
     }),
     {
       name: 'legalmate_auth_session',
+      onRehydrateStorage: () => (state) => {
+        if (state?.user?.role === 'client' && state.token === 'mock-client-jwt-token-9988') state.logout();
+      },
     }
   )
 );

@@ -9,7 +9,7 @@ interface AppointmentsTabProps {
 export const AppointmentsTab: React.FC<AppointmentsTabProps> = ({ appointments }) => {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-gray-900 mb-6">My Appointments</h2>
+      <h2 className="text-2xl font-serif font-semibold mb-3">{appointments.every(a => a.type === 'video') ? 'Video Consultations' : 'Consultations'} ({appointments.length})</h2>
       <AppointmentsList appointments={appointments} />
     </div>
   );

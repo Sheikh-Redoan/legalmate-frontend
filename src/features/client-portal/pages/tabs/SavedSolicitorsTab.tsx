@@ -9,7 +9,7 @@ interface SavedSolicitorsTabProps {
 export const SavedSolicitorsTab: React.FC<SavedSolicitorsTabProps> = ({ saved }) => {
   return (
     <div>
-      <h2 className="text-lg font-semibold text-gray-900 mb-6">Saved Solicitors</h2>
+      <h2 className="text-2xl font-serif font-semibold mb-3">Saved Solicitors ({saved.length})</h2>
       <SavedSolicitorsGrid solicitors={saved} />
     </div>
   );

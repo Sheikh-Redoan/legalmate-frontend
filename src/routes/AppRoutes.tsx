@@ -14,7 +14,7 @@ import { StaticPage } from '../features/public/pages/StaticPages';
 // Auth pages
 import { ClientLoginPage } from '../features/auth/pages/ClientLoginPage';
 import { ClientRegisterPage } from '../features/auth/pages/ClientRegisterPage';
-import { ClientVerifySmsPage } from '../features/auth/pages/ClientVerifySmsPage';
+import { ClientVerifyEmailPage } from '../features/auth/pages/ClientVerifyEmailPage';
 import { SolicitorLoginPage } from '../features/auth/pages/SolicitorLoginPage';
 import { SolicitorRegisterPage } from '../features/auth/pages/SolicitorRegisterPage';
 import { SolicitorVerifyOtpPage } from '../features/auth/pages/SolicitorVerifyOtpPage';
@@ -66,7 +66,7 @@ export default function AppRoutes() {
       {/* Auth pages (no layout) */}
       <Route path="/login" element={<ClientLoginPage />} />
       <Route path="/register" element={<ClientRegisterPage />} />
-      <Route path="/verify" element={<ClientVerifySmsPage />} />
+      <Route path="/verify" element={<ClientVerifyEmailPage />} />
       <Route path="/solicitor/login" element={<SolicitorLoginPage />} />
       <Route path="/solicitor/register" element={<SolicitorRegisterPage />} />
       <Route path="/solicitor/verify-otp" element={<SolicitorVerifyOtpPage />} />

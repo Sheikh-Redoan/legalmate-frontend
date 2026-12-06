@@ -62,6 +62,9 @@ export const Modal: React.FC<ModalProps> = ({
 
       <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={typeof title === 'string' ? title : undefined}
           className={twMerge(
             clsx(
               'relative transform overflow-hidden rounded-2xl bg-white text-left shadow-2xl transition-all sm:my-8 w-full p-6',
@@ -85,6 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
           )}
 
           <button
+            aria-label="Close dialog"
             onClick={onClose}
             className="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
           >

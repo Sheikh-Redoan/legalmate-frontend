@@ -3,6 +3,7 @@ import { Solicitor } from './solicitor.types';
 
 export interface Appointment {
   id: string;
+  reference?: string;
   solicitorId: string;
   solicitorName: string;
   firmName: string;
@@ -14,7 +15,9 @@ export interface Appointment {
   timeSlot: string;
   type: 'video' | 'in_person' | 'phone';
   meetingLink?: string;
-  status: 'confirmed' | 'pending' | 'completed' | 'cancelled' | 'rescheduled';
+  durationMinutes?: number;
+  feeDescription?: string;
+  status: 'confirmed' | 'accepted' | 'pending' | 'completed' | 'cancelled' | 'rescheduled';
   locationAddress?: string;
   notes?: string;
 }
@@ -47,11 +50,6 @@ export type ClientAccount = ClientAccountData & {
 
 export type ClientEnquiry = Enquiry;
 
-export type ClientAppointment = Appointment & {
-  // Some components expect these fields:
-  time: string;
-  method: 'video' | 'in_person' | 'phone';
-  practiceArea: string;
-};
+export type ClientAppointment = Appointment;
 
 export type SavedSolicitor = Solicitor;
