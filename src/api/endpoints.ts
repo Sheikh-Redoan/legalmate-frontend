@@ -5,14 +5,8 @@ export const ENDPOINTS = {
     CLIENT_LOGIN: '/api/login',
     CLIENT_VERIFY_EMAIL: '/api/verify-email',
     CLIENT_RESEND_OTP: '/api/resend-otp',
-    SOLICITOR_REGISTER: '/auth/solicitor/register',
-    SOLICITOR_VERIFY_EMAIL: '/auth/solicitor/verify-email',
-    SOLICITOR_RESEND_OTP: '/auth/solicitor/resend-otp',
-    SOLICITOR_LOGIN: '/auth/solicitor/login',
-    SOLICITOR_FORGOT_PASSWORD: '/auth/solicitor/forgot-password',
-    SOLICITOR_RESET_PASSWORD: '/auth/solicitor/reset-password',
-    LOGOUT: '/auth/logout',
-    ME: '/auth/me',
+    LOGOUT: '/api/logout',
+    ME: '/api/user',
   },
 
   // Public / Search
@@ -43,22 +37,5 @@ export const ENDPOINTS = {
     APPOINTMENTS: '/client/appointments',
   },
 
-  // Lawyer Portal
-  LAWYER_PORTAL: {
-    OVERVIEW: '/lawyer/dashboard/overview',
-    ONBOARDING: '/lawyer/onboarding',
-    PROFILE: '/lawyer/profile',
-    SERVICES: '/lawyer/services',
-    FEES: '/lawyer/fees',
-    LOCATION: '/lawyer/location',
-    REVIEWS: '/lawyer/reviews',
-    REVIEWS_SYNC: '/lawyer/reviews/sync-google',
-    ENQUIRIES: '/lawyer/enquiries',
-    ENQUIRY_UPDATE_STATUS: (id: string) => `/lawyer/enquiries/${id}/status`,
-    ENQUIRY_PRIVATE_NOTES: (id: string) => `/lawyer/enquiries/${id}/notes`,
-    APPOINTMENTS: '/lawyer/appointments',
-    APPOINTMENT_ACTION: (id: string) => `/lawyer/appointments/${id}/action`,
-    NOTIFICATIONS: '/lawyer/notifications',
-    SETTINGS: '/lawyer/settings',
-  },
+  SOLICITOR_PORTAL: '/api/solicitor',
 };

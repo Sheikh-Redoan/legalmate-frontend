@@ -3,6 +3,9 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Menu, X, User, ArrowRight, LogOut, ChevronDown } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCompareStore } from '../../stores/useCompareStore';
+import { useSolicitorLogout } from '@/features/lawyer-portal/services/useSolicitorLogout';
+import { useToast } from '@/context/ToastContext';
+import { apiErrorMessage } from '@/api/axiosClient';
 
 export const Header: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -10,10 +13,16 @@ export const Header: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuthStore();
   const selectedSolicitors = useCompareStore((state) => state.selectedSolicitors);
   const navigate = useNavigate();
+  const solicitorLogout = useSolicitorLogout();
+  const toast = useToast();
   const location = useLocation();
   const accountHeader = location.pathname.replace(/\/$/, '') === '/my-account' && user?.role === 'client';
 
   const handleLogout = () => {
+    if (user?.role === 'lawyer') {
+      if (!solicitorLogout.isPending) solicitorLogout.mutate(undefined, { onError: err => toast.error('Sign out failed', apiErrorMessage(err)) });
+      return;
+    }
     logout();
     navigate('/');
     setMobileMenuOpen(false);

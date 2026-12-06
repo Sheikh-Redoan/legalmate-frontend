@@ -6,6 +6,12 @@ Set `VITE_API_BASE_URL` to the backend origin (default: `https://legalmate.jamme
 
 Basic information uses the authenticated user returned by login. Profile edits use the existing `PUT /client/profile` contract; the other tabs use `GET /client/account`. Failed requests do not display example records or report successful edits. Saved-list removal and appointment cancellation remain unavailable until their mutation contracts are confirmed.
 
+## Solicitor accounts
+
+`/solicitor/register` registers role `solicitor`. Email verification starts a bearer session and opens profile setup. Password recovery uses an emailed OTP, not a reset link. Setup saves each section through the same profile, services, fees and location APIs used in the portal. Finishing setup does not submit or publish the listing: the collection has no approval-submission endpoint.
+
+`/solicitor/portal` requires a solicitor session. It loads dashboard metrics, reviews, enquiries, notifications and private account settings from `/api/solicitor/*`. The portal supports review refresh, enquiry status/outcome/private notes, notification read status, password change and server-side logout. Appointment management, individual review editing and remote session revocation are omitted because the collection does not support them.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

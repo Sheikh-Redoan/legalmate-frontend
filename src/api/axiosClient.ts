@@ -2,7 +2,7 @@ import axios, { AxiosError } from 'axios';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { ENDPOINTS } from './endpoints';
 
-const clientAuthPaths: string[] = [ENDPOINTS.AUTH.CLIENT_LOGIN, ENDPOINTS.AUTH.CLIENT_REGISTER, ENDPOINTS.AUTH.CLIENT_VERIFY_EMAIL, ENDPOINTS.AUTH.CLIENT_RESEND_OTP];
+const clientAuthPaths: string[] = [ENDPOINTS.AUTH.CLIENT_LOGIN, ENDPOINTS.AUTH.CLIENT_REGISTER, ENDPOINTS.AUTH.CLIENT_VERIFY_EMAIL, ENDPOINTS.AUTH.CLIENT_RESEND_OTP, '/api/forgot-password', '/api/verify-reset-otp', '/api/reset-password'];
 
 export function apiErrorMessage(error: unknown) {
   const detail = axios.isAxiosError(error) ? error.response?.data : error;
@@ -29,7 +29,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('legalmate_auth_token');
-    if (token && config.headers && !clientAuthPaths.includes(config.url ?? '')) {
+    if (token && config.headers && !config.headers.Authorization && !clientAuthPaths.includes(config.url ?? '')) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -43,12 +43,13 @@ apiClient.interceptors.response.use(
   (error: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
     if (error.response?.status === 401 && error.config?.headers.Authorization &&
         error.config.headers.Authorization === `Bearer ${useAuthStore.getState().token}`) {
+      const loginPath = useAuthStore.getState().user?.role === 'lawyer' ? '/solicitor/login' : '/login';
       useAuthStore.getState().logout();
       if (
         !window.location.pathname.includes('/login') &&
         !window.location.pathname.includes('/solicitor/login')
       ) {
-        window.location.href = '/login';
+        window.location.href = loginPath;
       }
     }
 

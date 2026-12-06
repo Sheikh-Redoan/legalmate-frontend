@@ -8,16 +8,14 @@ export interface PasswordRequirementListProps {
 
 export const PasswordRequirementList: React.FC<PasswordRequirementListProps> = ({ value }) => {
   const requirements = [
-    { label: 'At least 8 characters', met: value.length >= 8 },
-    { label: 'One uppercase letter (A-Z)', met: /[A-Z]/.test(value) },
-    { label: 'One lowercase letter (a-z)', met: /[a-z]/.test(value) },
+    { label: 'At least 10 characters', met: value.length >= 10 },
+    { label: 'One uppercase and one lowercase letter', met: /[A-Z]/.test(value) && /[a-z]/.test(value) },
     { label: 'One number (0-9)', met: /\d/.test(value) },
-    { label: 'One special symbol (!@#$%^&*)', met: /[^A-Za-z0-9]/.test(value) },
   ];
 
   return (
-    <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2 text-xs">
-      <p className="font-semibold text-slate-700">Password requirements:</p>
+    <div className="space-y-2 text-xs">
+      <p className="font-medium text-slate-600">Recommended for a stronger password:</p>
       <div className="space-y-1.5">
         {requirements.map((req, idx) => (
           <div

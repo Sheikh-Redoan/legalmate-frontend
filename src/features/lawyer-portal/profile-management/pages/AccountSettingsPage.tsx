@@ -1,102 +1,90 @@
-import React, { useState } from 'react';
-import { SEOHead } from '@/components/seo/SEOHead';
-import { Input } from '@/components/ui/Input';
+import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/Button';
-import { Shield, Trash2, LogOut, Monitor } from 'lucide-react';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { useNavigate } from 'react-router-dom';
+import { Input } from '@/components/ui/Input';
+import { ActionError, PortalPage, QueryState, panel } from '../../layout/PortalPage';
+import { usePortalData, usePortalAction } from '../../services/usePortalData';
+import { object, text } from '../../services/portalData';
 
-const MOCK_SESSIONS = [
-  { id: '1', device: 'Chrome on MacBook Pro', location: 'Manchester, UK', lastActive: 'Now', current: true },
-  { id: '2', device: 'Safari on iPhone 15', location: 'Manchester, UK', lastActive: '2 hours ago', current: false },
-  { id: '3', device: 'Firefox on Windows', location: 'London, UK', lastActive: '3 days ago', current: false },
-];
-
-export const AccountSettingsPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { logout } = useAuthStore();
-  const [sessions, setSessions] = useState(MOCK_SESSIONS);
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-
-  const revokeSession = (id: string) => setSessions((s) => s.filter((sess) => sess.id !== id));
-
-  const handleLogout = () => {
-    logout();
-    navigate('/solicitor/login');
+function settings(value: unknown) {
+  const root = object(value);
+  const d = object(root.account_details ?? root.account ?? root.user ?? root);
+  return {
+    name: text(d.contact_name, d.name, d.full_name),
+    email: text(d.login_email, d.email),
+    verified: !!d.email_verified_at || d.email_verified === true,
   };
-
+}
+export function AccountSettingsPage() {
+  const query = usePortalData('account-settings', settings);
+  const action = usePortalAction();
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    reset,
+    formState: { errors },
+  } = useForm<{ current_password: string; new_password: string; new_password_confirmation: string }>();
   return (
-    <>
-      <SEOHead title="Account Settings | Solicitor Portal" />
-      <div className="p-6 max-w-2xl space-y-8">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Account Settings</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Manage your security and active sessions.</p>
-        </div>
-
-        {/* Change password */}
-        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Shield className="w-5 h-5 text-blue-600" />
-            <h2 className="text-sm font-semibold text-gray-700">Change Password</h2>
+    <PortalPage
+      title="Account settings"
+      description="Private account details. None of this is shown on your public listing."
+    >
+      <QueryState query={query}>
+        {(d) => (
+          <div className={panel}>
+            <h2 className="font-semibold mb-4">Account details</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input readOnly label="Contact name" value={d.name} />
+              <Input
+                readOnly
+                label="Login email"
+                value={d.email}
+                helperText={d.verified ? 'Verified' : undefined}
+              />
+            </div>
           </div>
+        )}
+      </QueryState>
+      <form
+        className={panel}
+        onSubmit={handleSubmit((body) =>
+          action.mutate({ path: 'change-password', body }, { onSuccess: () => reset() })
+        )}
+      >
+        <h2 className="font-semibold mb-4">Change password</h2>
+        <div className="grid gap-4 md:grid-cols-3">
           <Input
-            label="Current Password"
+            required
+            label="Current password"
             type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            autoComplete="current-password"
+            {...register('current_password')}
           />
           <Input
-            label="New Password"
+            required
+            label="New password"
             type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
+            minLength={8}
+            autoComplete="new-password"
+            {...register('new_password')}
           />
-          <div className="flex justify-end">
-            <Button disabled={!currentPassword || !newPassword}>Update Password</Button>
-          </div>
+          <Input
+            required
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            error={errors.new_password_confirmation?.message}
+            {...register('new_password_confirmation', {
+              validate: (v) => v === getValues('new_password') || 'Passwords must match.',
+            })}
+          />
         </div>
-
-        {/* Active sessions */}
-        <div className="bg-white rounded-xl border border-gray-100 p-6 space-y-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Monitor className="w-5 h-5 text-blue-600" />
-            <h2 className="text-sm font-semibold text-gray-700">Active Sessions</h2>
-          </div>
-          {sessions.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-4 p-3 bg-gray-50 rounded-lg">
-              <div>
-                <p className="text-sm font-medium text-gray-900 flex items-center gap-2">
-                  {s.device}
-                  {s.current && <span className="text-xs bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">Current</span>}
-                </p>
-                <p className="text-xs text-gray-500">{s.location} · {s.lastActive}</p>
-              </div>
-              {!s.current && (
-                <button onClick={() => revokeSession(s.id)} className="text-red-400 hover:text-red-600 transition-colors">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Danger zone */}
-        <div className="bg-red-50 rounded-xl border border-red-200 p-6 space-y-3">
-          <h2 className="text-sm font-semibold text-red-800">Danger Zone</h2>
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-red-700 font-medium">Sign out everywhere</p>
-              <p className="text-xs text-red-500">This will terminate all active sessions.</p>
-            </div>
-            <Button variant="danger" onClick={handleLogout}>
-              <LogOut className="w-4 h-4 mr-1.5" />
-              Sign Out
-            </Button>
-          </div>
-        </div>
-      </div>
-    </>
+        <Button className="mt-4" isLoading={action.isPending}>
+          Update password
+        </Button>
+        <ActionError error={action.error} />
+        {action.isSuccess && <p role="status">Password updated.</p>}
+      </form>
+    </PortalPage>
   );
-};
+}

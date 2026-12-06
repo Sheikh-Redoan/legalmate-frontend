@@ -1,65 +1,23 @@
 import { z } from 'zod';
+import { clientLoginSchema } from './clientAuthSchemas';
 
-export const solicitorRegisterSchema = z
-  .object({
-    firstName: z.string().min(2, 'Please enter your first name'),
-    lastName: z.string().min(2, 'Please enter your last name'),
-    email: z.string().email('Please enter your professional work email address'),
-    firmName: z.string().min(2, 'Please enter the registered law firm name'),
-    sraNumber: z
-      .string()
-      .min(5, 'SRA roll numbers are at least 5 digits')
-      .max(8, 'SRA roll numbers are at most 8 digits')
-      .regex(/^\d+$/, 'SRA number must contain numbers only'),
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Must contain at least one lowercase letter')
-      .regex(/\d/, 'Must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Must contain at least one special character'),
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-    termsAccepted: z.boolean().refine((val) => val === true, {
-      message: 'You must accept the listing terms and regulatory conditions',
-    }),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
+const passwords = {
+  password: z.string().min(1, 'Enter a password'),
+  password_confirmation: z.string(),
+};
+const match = (values: { password: string; password_confirmation: string }) =>
+  values.password === values.password_confirmation;
+const mismatch = { path: ['password_confirmation'], message: 'Passwords must match' };
 
-export const solicitorLoginSchema = z.object({
-  email: z.string().email('Please enter your registered email address'),
-  password: z.string().min(1, 'Please enter your password'),
-  rememberMe: z.boolean().optional(),
-});
+export const solicitorRegisterSchema = clientLoginSchema.extend({
+  name: z.string().trim().min(1, 'Enter your full name'),
+  phone: z.string().trim().regex(/^\+?[\d ()-]+$/, 'Enter a phone number')
+    .refine((value) => /^\d{7,15}$/.test(value.replace(/\D/g, '')), 'Enter a valid phone number'),
+  firm_name: z.string().trim().min(1, 'Enter your firm name'),
+  sra_number: z.string().trim().min(1, 'Enter your SRA number'),
+  ...passwords,
+  termsAccepted: z.boolean().refine(Boolean, 'Please accept the terms to continue'),
+}).refine(match, mismatch);
 
-export const solicitorOtpSchema = z.object({
-  otp: z.string().length(6, 'Please enter the 6-digit email verification code'),
-});
-
-export const solicitorForgotPasswordSchema = z.object({
-  email: z.string().email('Please enter your registered work email address'),
-});
-
-export const solicitorResetPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .regex(/[A-Z]/, 'Must contain at least one uppercase letter')
-      .regex(/[a-z]/, 'Must contain at least one lowercase letter')
-      .regex(/\d/, 'Must contain at least one number')
-      .regex(/[^A-Za-z0-9]/, 'Must contain at least one special character'),
-    confirmPassword: z.string().min(1, 'Please confirm your password'),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-  });
-
-export type SolicitorRegisterFormValues = z.infer<typeof solicitorRegisterSchema>;
-export type SolicitorLoginFormValues = z.infer<typeof solicitorLoginSchema>;
-export type SolicitorOtpFormValues = z.infer<typeof solicitorOtpSchema>;
-export type SolicitorForgotPasswordFormValues = z.infer<typeof solicitorForgotPasswordSchema>;
-export type SolicitorResetPasswordFormValues = z.infer<typeof solicitorResetPasswordSchema>;
+export const solicitorResetPasswordSchema = z.object(passwords).refine(match, mismatch);
+export const solicitorOtpSchema = z.object({ email: z.email(), otp: z.string().regex(/^\d{6}$/) });

@@ -1,6 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
-import { SolicitorPortalLayout } from '../features/lawyer-portal/layout/SolicitorPortalLayout';
+import {
+  SolicitorGuard,
+  SolicitorPortalLayout,
+} from '../features/lawyer-portal/layout/SolicitorPortalLayout';
 
 // Public pages
 import { HomePage } from '../features/public/pages/HomePage';
@@ -39,7 +42,6 @@ import { EditLocationPage } from '../features/lawyer-portal/profile-management/p
 import { ReviewsSettingsPage } from '../features/lawyer-portal/profile-management/pages/ReviewsSettingsPage';
 import { EnquiriesListPage } from '../features/lawyer-portal/enquiries/pages/EnquiriesListPage';
 import { EnquiryDetailPage } from '../features/lawyer-portal/enquiries/pages/EnquiryDetailPage';
-import { AppointmentsListPage } from '../features/lawyer-portal/appointments/pages/AppointmentsListPage';
 import { NotificationsPage } from '../features/lawyer-portal/profile-management/pages/NotificationsPage';
 import { AccountSettingsPage } from '../features/lawyer-portal/profile-management/pages/AccountSettingsPage';
 
@@ -76,23 +78,25 @@ export default function AppRoutes() {
       <Route path="/solicitor/new-password" element={<SolicitorNewPasswordPage />} />
 
       {/* Solicitor onboarding */}
-      <Route path="/solicitor/onboarding" element={<SolicitorOnboardingPage />} />
-      <Route path="/solicitor/onboarding/success" element={<OnboardingSuccessPage />} />
+      <Route element={<SolicitorGuard />}>
+        <Route path="/solicitor/onboarding" element={<SolicitorOnboardingPage />} />
+        <Route path="/solicitor/onboarding/success" element={<OnboardingSuccessPage />} />
 
-      {/* Solicitor portal */}
-      <Route path="/solicitor/portal" element={<SolicitorPortalLayout />}>
-        <Route index element={<Navigate to="overview" replace />} />
-        <Route path="overview" element={<OverviewPage />} />
-        <Route path="profile" element={<EditProfilePage />} />
-        <Route path="services" element={<EditServicesPage />} />
-        <Route path="fees" element={<EditFeesPage />} />
-        <Route path="location" element={<EditLocationPage />} />
-        <Route path="reviews" element={<ReviewsSettingsPage />} />
-        <Route path="enquiries" element={<EnquiriesListPage />} />
-        <Route path="enquiries/:id" element={<EnquiryDetailPage />} />
-        <Route path="appointments" element={<AppointmentsListPage />} />
-        <Route path="notifications" element={<NotificationsPage />} />
-        <Route path="settings" element={<AccountSettingsPage />} />
+        {/* Solicitor portal */}
+        <Route path="/solicitor/portal" element={<SolicitorPortalLayout />}>
+          <Route index element={<Navigate to="overview" replace />} />
+          <Route path="overview" element={<OverviewPage />} />
+          <Route path="profile" element={<EditProfilePage />} />
+          <Route path="services" element={<EditServicesPage />} />
+          <Route path="fees" element={<EditFeesPage />} />
+          <Route path="location" element={<EditLocationPage />} />
+          <Route path="reviews" element={<ReviewsSettingsPage />} />
+          <Route path="enquiries" element={<EnquiriesListPage />} />
+          <Route path="enquiries/:id" element={<EnquiryDetailPage />} />
+          <Route path="appointments" element={<Navigate to="../overview" replace />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="settings" element={<AccountSettingsPage />} />
+        </Route>
       </Route>
 
       {/* Fallback */}

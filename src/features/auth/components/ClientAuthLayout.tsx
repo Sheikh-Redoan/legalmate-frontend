@@ -11,9 +11,9 @@ export function ClientAuthLayout({
   footer,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   children: ReactNode;
-  footer: ReactNode;
+  footer?: ReactNode;
 }) {
   useScrollToTop();
   return (
@@ -36,13 +36,13 @@ export function ClientAuthLayout({
       </section>
       <section className="rounded-xl bg-white flex flex-col justify-center items-center px-4 sm:px-8 py-10 text-center">
         <h1 className="text-2xl font-serif font-bold">{title}</h1>
-        <p className="mt-2 max-w-sm text-sm">{subtitle}</p>
+        {subtitle && <p className="mt-2 max-w-sm text-sm">{subtitle}</p>}
         <div className="mt-6 w-full max-w-sm rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-md text-left">
           {children}
         </div>
-        <div className="mt-5 text-sm text-slate-500 [&_a]:underline [&_a]:font-semibold [&_a]:text-[#102e46]">
+        {footer && <div className="mt-5 text-sm text-slate-500 [&_a]:underline [&_a]:font-semibold [&_a]:text-[#102e46]">
           {footer}
-        </div>
+        </div>}
       </section>
     </main>
   );

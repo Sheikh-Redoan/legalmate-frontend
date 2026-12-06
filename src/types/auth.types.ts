@@ -24,20 +24,9 @@ export interface ClientRegisterPayload extends ClientLoginPayload {
   password_confirmation: string;
 }
 
-export interface SolicitorRegisterPayload {
-  firstName: string;
-  lastName: string;
-  email: string;
-  sraNumber: string;
-  firmName: string;
-  password: string;
-  termsAccepted: boolean;
-}
-
-export interface SolicitorLoginPayload {
-  email: string;
-  password: string;
-  rememberMe?: boolean;
+export interface SolicitorRegisterPayload extends ClientRegisterPayload {
+  firm_name: string;
+  sra_number: string;
 }
 
 export interface SolicitorOtpPayload {
