@@ -1,5 +1,11 @@
 # React + TypeScript + Vite
 
+## Deploying to test.legalmate.uk (Nginx)
+
+Serve the contents of `dist/` from the site's document root. In the Nginx `server` block for `test.legalmate.uk`, merge the locations from [spa-routes.conf](./deploy/nginx/spa-routes.conf) with any existing matching locations; keep existing API proxy rules. Validate with `nginx -t`, then reload Nginx. Uploading the frontend build alone does not apply this server configuration.
+
+To verify, open `/solicitor/login` directly and refresh: both requests should return the app with HTTP 200 without changing the URL. A missing `/assets/` file should still return 404.
+
 ## Client accounts
 
 Set `VITE_API_BASE_URL` to the backend origin (default: `https://legalmate.jammersguild.com`). `/register` posts to `/api/register` with role `user`; `/verify` uses `/api/verify-email` and `/api/resend-otp`. After verification, `/login` exchanges email and password for a bearer token and opens `/my-account`.
