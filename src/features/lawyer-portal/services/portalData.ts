@@ -46,3 +46,133 @@ export function enquiryRow(value: unknown) {
     outcome: text(e.outcome),
   };
 }
+
+export interface DashboardChecklistItem {
+  key: string;
+  label: string;
+  done: boolean;
+  to: string;
+}
+
+const CHECKLIST_ITEMS: Record<string, { label: string; to: string }> = {
+  professional_introduction: { label: 'Professional introduction', to: '../profile' },
+  profile_photo: { label: 'Profile photo', to: '../profile' },
+  practice_areas: { label: 'Practice areas', to: '../services' },
+  fee_information: { label: 'Fee information', to: '../fees' },
+  office_postcode: { label: 'Office postcode', to: '../location' },
+  website: { label: 'Website', to: '../location' },
+  regulatory_identifier: { label: 'Regulatory identifier', to: '../profile' },
+};
+
+const LEGACY_FIELD_LINKS: Record<string, string> = {
+  'profile photo': '../profile',
+  'free consultation toggle': '../fees',
+  accreditations: '../profile',
+  'office location': '../location',
+  'practice areas': '../services',
+};
+
+function formatChecklistKey(key: string): string {
+  const spaced = key.replaceAll('_', ' ').trim();
+  return spaced ? spaced[0].toUpperCase() + spaced.slice(1) : '';
+}
+
+function numberOrNull(...values: unknown[]): number | null {
+  for (const value of values) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string') {
+      const cleaned = value.trim().replace(/%$/, '');
+      if (cleaned && Number.isFinite(Number(cleaned))) return Number(cleaned);
+    }
+  }
+  return null;
+}
+
+function parseChecklist(d: Fields, completion: Fields): DashboardChecklistItem[] {
+  if (d.checklist && typeof d.checklist === 'object' && !Array.isArray(d.checklist)) {
+    return Object.entries(d.checklist).map(([key, value]) => {
+      const meta = CHECKLIST_ITEMS[key];
+      return {
+        key,
+        label: meta?.label ?? formatChecklistKey(key),
+        done: value === true,
+        to: meta?.to ?? '../profile',
+      };
+    });
+  }
+
+  const missing = d.missing_information ?? d.missing_fields ?? completion.missing_fields;
+  if (!Array.isArray(missing)) return [];
+
+  return missing
+    .map((item) => {
+      const entry = nested(item);
+      const label = text(entry.label, entry.title, item);
+      const done = entry.completed === true || entry.is_complete === true;
+      return {
+        key: label.toLowerCase().replace(/\s+/g, '_'),
+        label,
+        done,
+        to: LEGACY_FIELD_LINKS[label.toLowerCase()] ?? '../profile',
+      };
+    })
+    .filter((item) => item.label);
+}
+
+export function dashboardSummary(data: unknown) {
+  const root = object(data);
+  const d = object(root.dashboard ?? root);
+  const banner = nested(d.listing_banner ?? d.banner);
+  const completion = nested(d.profile_completion);
+  const listing = nested(d.public_listing_preview ?? d.listing_preview);
+  const stats = nested(d.listing_activity ?? d.activity);
+  const lastUpdate = nested(d.last_updated);
+
+  const name = text(d.name, d.full_name, listing.full_name, listing.name, listing.solicitor_name);
+  const firstName = text(d.first_name) || (name ? name.split(/\s+/)[0] : '');
+  const rawPercent = numberOrNull(
+    completion.percentage,
+    completion.percent,
+    d.profile_completion_percentage,
+    d.profile_completion
+  );
+  const percent = rawPercent === null ? null : Math.min(100, Math.max(0, Math.round(rawPercent)));
+
+  const listingId = text(listing.id);
+  const city = text(listing.city);
+  const postcode = text(listing.postcode);
+  const location = text(listing.location);
+
+  return {
+    firstName,
+    name,
+    avatar: text(d.avatar, d.avatar_url),
+    title: text(d.welcome_message, nested(d.welcome).title, d.welcome),
+    status: text(nested(d.listing_status).label, d.listing_status, d.application_status),
+    visibility: text(d.listing_visibility),
+    isLive: d.is_live === true || d.is_published === true || banner.is_live === true,
+    banner: text(banner.title),
+    message: text(banner.message, banner.description),
+    percent,
+    updated: text(lastUpdate.date, lastUpdate.timestamp, d.last_updated, d.updated_at),
+    checklist: parseChecklist(d, completion),
+    preview: {
+      id: listingId,
+      name: text(listing.full_name, listing.name, listing.solicitor_name, name),
+      firm: text(listing.firm_name),
+      location: location || [city, postcode].filter(Boolean).join(', '),
+      city,
+      postcode,
+      avatar: text(listing.avatar, listing.avatar_url, d.avatar, d.avatar_url),
+      practiceArea: text(nested(listing.practice_area).name, listing.practice_area),
+      bio: text(listing.bio, listing.introduction),
+      feeHighlight: text(listing.fee_highlight),
+      profileUrl: text(listing.profile_url) || (listingId ? `/solicitors/${listingId}` : ''),
+    },
+    activity: {
+      views: numberOrNull(stats.profile_views),
+      enquiries: numberOrNull(stats.enquiries, stats.total_enquiries),
+      compareAdds: numberOrNull(stats.compare_adds),
+    },
+  };
+}

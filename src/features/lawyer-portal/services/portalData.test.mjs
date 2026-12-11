@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { enquiryRow, list } from './portalData.ts';
+import { dashboardSummary, enquiryRow, list } from './portalData.ts';
 
 test('enquiry pages preserve pagination and the client contact used by reply links', () => {
   const data = { enquiries: { data: [{ id: 12, client: { name: 'Test client', email: 'test@example.invalid' }, practice_area: { name: 'Family' } }], last_page: 3 } };
@@ -13,4 +13,113 @@ test('enquiry pages preserve pagination and the client contact used by reply lin
 test('an unexpected list response is not presented as an empty inbox', () => {
   assert.deepEqual(list({ notifications: [] }, 'notifications').items, []);
   assert.throws(() => list({ message: 'Service unavailable' }, 'notifications'));
+});
+
+test('dashboardSummary parses /api/solicitor/dashboard fields, checklist object, preview, and zero activity counts', () => {
+  const summary = dashboardSummary({
+    first_name: 'Sarah',
+    name: 'Sarah Jenkins',
+    avatar: null,
+    is_live: false,
+    listing_status: 'Pending',
+    listing_visibility: 'published',
+    profile_completion: 14,
+    last_updated: '11 Dec 2026, 02:26',
+    checklist: {
+      professional_introduction: false,
+      profile_photo: false,
+      practice_areas: false,
+      fee_information: false,
+      office_postcode: false,
+      website: false,
+      regulatory_identifier: true,
+    },
+    public_listing_preview: {
+      id: 12638,
+      name: 'Sarah Jenkins',
+      firm_name: 'Canary Legal Solicitors',
+      location: '',
+      city: null,
+      postcode: null,
+      avatar: null,
+      practice_area: null,
+      bio: null,
+      fee_highlight: null,
+      profile_url: '/solicitors/12638',
+    },
+    activity: {
+      profile_views: 0,
+      enquiries: 0,
+      compare_adds: 0,
+    },
+  });
+
+  assert.equal(summary.firstName, 'Sarah');
+  assert.equal(summary.name, 'Sarah Jenkins');
+  assert.equal(summary.isLive, false);
+  assert.equal(summary.status, 'Pending');
+  assert.equal(summary.visibility, 'published');
+  assert.equal(summary.percent, 14);
+  assert.equal(summary.updated, '11 Dec 2026, 02:26');
+  assert.equal(summary.checklist.length, 7);
+  assert.deepEqual(summary.checklist[0], {
+    key: 'professional_introduction',
+    label: 'Professional introduction',
+    done: false,
+    to: '../profile',
+  });
+  assert.deepEqual(summary.checklist[6], {
+    key: 'regulatory_identifier',
+    label: 'Regulatory identifier',
+    done: true,
+    to: '../profile',
+  });
+  assert.deepEqual(summary.preview, {
+    id: '12638',
+    name: 'Sarah Jenkins',
+    firm: 'Canary Legal Solicitors',
+    location: '',
+    city: '',
+    postcode: '',
+    avatar: '',
+    practiceArea: '',
+    bio: '',
+    feeHighlight: '',
+    profileUrl: '/solicitors/12638',
+  });
+  assert.deepEqual(summary.activity, {
+    views: 0,
+    enquiries: 0,
+    compareAdds: 0,
+  });
+});
+
+test('dashboardSummary formats populated preview details and preserves zero completion', () => {
+  const summary = dashboardSummary({
+    name: 'Alex Morgan',
+    is_live: true,
+    listing_status: 'Live',
+    profile_completion: 0,
+    public_listing_preview: {
+      id: 42,
+      city: 'London',
+      postcode: 'EC2N 1HQ',
+      practice_area: 'Family Law',
+      fee_highlight: 'Fixed fee from £250',
+      bio: 'Experienced family solicitor.',
+    },
+    activity: {
+      profile_views: 120,
+      enquiries: 5,
+      compare_adds: 9,
+    },
+  });
+
+  assert.equal(summary.firstName, 'Alex');
+  assert.equal(summary.percent, 0);
+  assert.equal(summary.preview.location, 'London, EC2N 1HQ');
+  assert.equal(summary.preview.practiceArea, 'Family Law');
+  assert.equal(summary.preview.feeHighlight, 'Fixed fee from £250');
+  assert.equal(summary.preview.profileUrl, '/solicitors/42');
+  assert.deepEqual(summary.activity, { views: 120, enquiries: 5, compareAdds: 9 });
 });
