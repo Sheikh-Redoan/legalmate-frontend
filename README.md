@@ -1,6 +1,14 @@
 # React + TypeScript + Vite
 
-## Deploying to test.legalmate.uk (Nginx)
+## Deploying to Hostinger managed Node.js (test.legalmate.uk)
+
+Deploy the project source (not a `dist/`-only ZIP). Use the Node.js/Express runtime, build command `npm run build`, and start command `npm start` (entry file `server.js`). The server listens on the host-provided `PORT` and serves the built app for browser routes. Redeploy and open `/solicitors/12157` directly to verify. This deployment does not rely on `.htaccess`.
+
+## Alternative: Apache/LiteSpeed web hosting
+
+Run `npm run build`. In hPanel File Manager, upload the contents of `dist/`, including the hidden `.htaccess` file, to the document root for `test.legalmate.uk`. The rewrite file must sit beside `index.html`. If the host already has an `.htaccess`, merge the [SPA rewrite rules](./public/.htaccess) after any existing proxy or redirect rules. Open `/solicitors` directly and refresh to verify. No DNS changes are needed.
+
+## Alternative: self-managed Nginx
 
 Serve the contents of `dist/` from the site's document root. In the Nginx `server` block for `test.legalmate.uk`, merge the locations from [spa-routes.conf](./deploy/nginx/spa-routes.conf) with any existing matching locations; keep existing API proxy rules. Validate with `nginx -t`, then reload Nginx. Uploading the frontend build alone does not apply this server configuration.
 
