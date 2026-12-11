@@ -29,23 +29,25 @@ export const SpecialismTagPicker: React.FC<SpecialismTagPickerProps> = ({ option
   return (
     <div className="space-y-4">
       {/* Common tags */}
-      <div className="flex flex-wrap gap-2">
-        {options.map((tag) => (
-          <button
-            key={tag}
-            type="button"
-            aria-pressed={value.includes(tag)}
-            onClick={() => toggle(tag)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-              value.includes(tag)
-                ? 'bg-blue-700 text-white border-blue-700'
-                : 'bg-white text-gray-600 border-gray-200 hover:border-blue-400'
-            }`}
-          >
-            {tag}
-          </button>
-        ))}
-      </div>
+      {options.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {options.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              aria-pressed={value.includes(tag)}
+              onClick={() => toggle(tag)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                value.includes(tag)
+                  ? 'bg-blue-700 text-white border-blue-700'
+                  : 'bg-white text-gray-600 border-gray-200 hover:border-blue-400'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Custom input */}
       <div className="flex gap-2">

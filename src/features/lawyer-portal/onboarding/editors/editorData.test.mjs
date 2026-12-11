@@ -2,9 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { profileDraft, profileBody, servicesDraft, servicesBody, feesDraft, feesBody, locationDraft } from './editorData.ts';
 
-test('profile upload preserves zero experience, submits languages as text, and omits an unchanged avatar', () => {
-  const profile = profileDraft({ profile: { experience_years: 0, languages: ['English', 'Welsh'], avatar_url: '/portrait.png' } });
+test('profile upload preserves zero experience, submits name and firm_name, submits languages as text, and omits an unchanged avatar', () => {
+  const profile = profileDraft({
+    name: 'Sarah Jenkins',
+    firm_name: 'Canary Legal Solicitors',
+    avatar: null,
+    bio: null,
+    experience_years: 0,
+    languages: ['English', 'Welsh'],
+  });
   const body = profileBody(profile);
+  assert.equal(body.get('name'), 'Sarah Jenkins');
+  assert.equal(body.get('firm_name'), 'Canary Legal Solicitors');
+  assert.equal(body.get('bio'), '');
   assert.equal(body.get('experience_years'), '0');
   assert.equal(body.get('languages'), 'English, Welsh');
   assert.equal(body.has('avatar'), false);
@@ -38,4 +48,57 @@ test('a new solicitor can select public practice areas without preselecting them
   const draft = servicesDraft({ practice_areas: [] }, [{ id: 10, name: 'Property' }]);
   assert.deepEqual(draft.ids, []);
   assert.deepEqual(draft.areas.map(a => a.name), ['Property']);
+});
+
+test('grouped /api/solicitor/services response preserves categories, descriptions, selected areas, and specialisms', () => {
+  const draft = servicesDraft([
+    {
+      id: 1,
+      name: 'Personal Law',
+      slug: 'personal-law',
+      practice_areas: [
+        {
+          id: 1,
+          name: 'Family Law',
+          slug: 'family-law',
+          is_selected: true,
+          short_description: 'Divorce, child custody, separation and family disputes solicitors.',
+          specialisms: ['Divorce & separation', 'Child arrangements'],
+        },
+        {
+          id: 5,
+          name: 'Wills, Probate & Estates',
+          slug: 'wills-probate',
+          is_selected: false,
+          short_description: 'Estate planning and probate.',
+          specialisms: [],
+        },
+      ],
+    },
+    {
+      id: 2,
+      name: 'Property & Real Estate',
+      slug: 'property-real-estate',
+      practice_areas: [
+        {
+          id: 2,
+          name: 'Property & Conveyancing',
+          slug: 'property-conveyancing',
+          is_selected: false,
+          short_description: 'Residential and commercial property.',
+          specialisms: [],
+        },
+      ],
+    },
+  ]);
+
+  assert.deepEqual(draft.groups.map((g) => g.name), ['Personal Law', 'Property & Real Estate']);
+  assert.deepEqual(draft.ids, [1]);
+  assert.deepEqual(draft.tags, { 1: ['Divorce & separation', 'Child arrangements'] });
+  assert.equal(draft.areas.length, 3);
+  assert.equal(draft.areas[0].shortDescription, 'Divorce, child custody, separation and family disputes solicitors.');
+  assert.deepEqual(servicesBody(draft), {
+    practice_area_ids: [1],
+    specialisms: { 1: ['Divorce & separation', 'Child arrangements'] },
+  });
 });

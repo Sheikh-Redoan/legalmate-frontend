@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { Button } from '@/components/ui/Button';
 import { SEOHead } from '@/components/seo/SEOHead';
-import { apiErrorMessage } from '@/api/axiosClient';
+import { apiErrorMessage, apiFieldErrors } from '@/api/axiosClient';
+import { getInitials } from '@/utils/formatters';
 import { publicApi } from '@/features/public/services/publicApi';
 import { solicitorGet, solicitorPost } from '@/features/lawyer-portal/services/solicitorApi';
 import { FeesFields, LocationFields, ProfileFields, ServicesFields, type Fields } from './EditorFields';
@@ -75,6 +76,7 @@ function EditorForm<T extends object>({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
   const [preview, setPreview] = useState(false);
 
@@ -105,9 +107,21 @@ function EditorForm<T extends object>({
     }
     setSaving(true);
     setError('');
+    setFieldErrors({});
     setSaved(false);
     try {
-      await solicitorPost(tab, body(draft));
+      const responseData = await solicitorPost<Record<string, unknown>>(tab, body(draft));
+      if (tab === 'profile') {
+        const updated = responseData && typeof responseData === 'object' ? responseData : {};
+        const p = draft as ReturnType<typeof profileDraft>;
+        const nextName = (typeof updated.name === 'string' && updated.name) || p.name.trim();
+        const nextFirm = (typeof updated.firm_name === 'string' && updated.firm_name) || p.firm_name.trim();
+        useAuthStore.getState().updateUser({
+          name: nextName,
+          firmName: nextFirm,
+          avatarInitials: getInitials(nextName),
+        });
+      }
       void cache.invalidateQueries({
         queryKey: ['solicitor', userId, 'dashboard', undefined],
         exact: true,
@@ -121,6 +135,7 @@ function EditorForm<T extends object>({
       }
     } catch (e) {
       setError(message(e));
+      setFieldErrors(apiFieldErrors(e));
     } finally {
       setSaving(false);
     }
@@ -202,11 +217,13 @@ function EditorForm<T extends object>({
             <FieldsComponent
               part={part}
               value={draft}
+              errors={fieldErrors}
               change={(next) => {
                 setDraft(next);
                 setDirty(true);
                 setSaved(false);
                 setError('');
+                setFieldErrors({});
               }}
             />
           </fieldset>
@@ -244,7 +261,7 @@ export function SolicitorEditor(props: EditorProps) {
           summary={(p) => [
             {
               title: 'Basic information',
-              detail: [p.full_name, p.job_title, p.bio].filter(Boolean).join('\n'),
+              detail: [p.name, p.firm_name, p.job_title, p.sra_number, p.bio].filter(Boolean).join('\n'),
             },
           ]}
         />

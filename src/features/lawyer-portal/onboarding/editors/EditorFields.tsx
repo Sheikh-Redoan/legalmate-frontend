@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Trash2, UploadCloud } from 'lucide-react';
+import { Check, Trash2, UploadCloud } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -13,12 +14,16 @@ import {
   type Fee,
 } from './editorData';
 
-export type Fields<T> = { value: T; change: (next: T) => void };
+export type Fields<T> = {
+  value: T;
+  change: (next: T) => void;
+  errors?: Record<string, string>;
+};
 const panel = 'space-y-5 rounded-xl border border-slate-200 bg-white p-5 sm:p-6';
 const heading = 'text-base font-semibold text-slate-900';
 const grid = 'grid gap-4 sm:grid-cols-2';
 
-export function ProfileFields({ value, change }: Fields<ReturnType<typeof profileDraft>>) {
+export function ProfileFields({ value, change, errors }: Fields<ReturnType<typeof profileDraft>>) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
   useEffect(
@@ -38,9 +43,10 @@ export function ProfileFields({ value, change }: Fields<ReturnType<typeof profil
     change({ ...value, avatar: file });
   }
   const field = (
-    key: 'full_name' | 'job_title' | 'sra_number' | 'bio' | 'experience_years' | 'languages'
+    key: 'name' | 'firm_name' | 'job_title' | 'sra_number' | 'bio' | 'experience_years' | 'languages'
   ) => ({
     value: value[key],
+    error: errors?.[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       change({ ...value, [key]: e.target.value }),
   });
@@ -48,7 +54,10 @@ export function ProfileFields({ value, change }: Fields<ReturnType<typeof profil
   return (
     <section className={panel}>
       <h2 className={heading}>Personal information</h2>
-      <Input label="Full name" required maxLength={255} {...field('full_name')} />
+      <div className={grid}>
+        <Input label="Full name" required maxLength={255} {...field('name')} />
+        <Input label="Firm name" required maxLength={255} {...field('firm_name')} />
+      </div>
       <div className="flex flex-wrap items-center gap-4">
         {photo && (
           <img src={photo} alt="Profile portrait" className="h-20 w-20 rounded-lg object-cover" />
@@ -88,17 +97,17 @@ export function ProfileFields({ value, change }: Fields<ReturnType<typeof profil
             Discard photo change
           </Button>
         )}
-        {error && (
+        {(error || errors?.avatar) && (
           <p role="alert" className="text-sm text-red-700">
-            {error}
+            {error || errors?.avatar}
           </p>
         )}
       </div>
       <div className={grid}>
-        <Input label="Job title" required maxLength={255} {...field('job_title')} />
+        <Input label="Job title" maxLength={255} {...field('job_title')} />
         <Input label="SRA number" maxLength={50} {...field('sra_number')} />
       </div>
-      <Textarea label="Professional bio" required maxLength={2000} {...field('bio')} />
+      <Textarea label="Professional bio" maxLength={2000} {...field('bio')} />
       <div className={grid}>
         <Input
           label="Experience (years)"
@@ -119,64 +128,154 @@ export function ProfileFields({ value, change }: Fields<ReturnType<typeof profil
   );
 }
 
-export function ServicesFields({ value, change }: Fields<ReturnType<typeof servicesDraft>>) {
-  const [candidate, setCandidate] = useState('');
+export function ServicesFields({ value, change, errors }: Fields<ReturnType<typeof servicesDraft>>) {
+  const areaById = new Map(value.areas.map((a) => [a.id, a]));
+  const categories = value.groups.length
+    ? value.groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        areas: g.areaIds.map((id) => areaById.get(id)).filter((a): a is NonNullable<typeof a> => !!a),
+      }))
+    : [{ id: 0, name: '', areas: value.areas }];
+
+  const toggleArea = (id: number) => {
+    const exists = value.ids.includes(id);
+    change({
+      ...value,
+      ids: exists ? value.ids.filter((x) => x !== id) : [...value.ids, id],
+    });
+  };
+
+  const selectedAreas = value.areas.filter((a) => value.ids.includes(a.id));
+
   return (
     <>
-      {value.areas
-        .filter((a) => value.ids.includes(a.id))
-        .map((area) => (
+      <section className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className={heading}>Practice areas</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Choose the areas of law you practise, then customise specialisms for each selected area below.
+            </p>
+          </div>
+          <Badge variant={value.ids.length ? 'brand' : 'slate'} size="sm">
+            {value.ids.length} selected
+          </Badge>
+        </div>
+
+        {errors?.practice_area_ids && (
+          <p role="alert" className="text-sm text-red-600">
+            {errors.practice_area_ids}
+          </p>
+        )}
+
+        {!value.areas.length ? (
+          <p className="text-sm text-slate-500">No practice areas are available.</p>
+        ) : (
+          <div className="space-y-6">
+            {categories.map((category) => (
+              <div key={category.id} className="space-y-3">
+                {category.name && (
+                  <h3 className="border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {category.name}
+                  </h3>
+                )}
+                <div className={grid}>
+                  {category.areas.map((area) => {
+                    const selected = value.ids.includes(area.id);
+                    const specialismCount = (value.tags[area.id] ?? []).length;
+                    return (
+                      <button
+                        key={area.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleArea(area.id)}
+                        className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-colors ${
+                          selected
+                            ? 'border-legalBlue bg-brand-50/40 ring-1 ring-legalBlue'
+                            : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded border transition-colors ${
+                            selected
+                              ? 'border-legalBlue bg-legalBlue text-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                        >
+                          {selected && <Check size={13} strokeWidth={2.5} />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-semibold text-slate-900">{area.name}</span>
+                            {selected && specialismCount > 0 && (
+                              <Badge variant="brand" size="sm">
+                                {specialismCount} {specialismCount === 1 ? 'specialism' : 'specialisms'}
+                              </Badge>
+                            )}
+                          </span>
+                          {area.shortDescription && (
+                            <span className="mt-1 block text-xs leading-relaxed text-slate-500">
+                              {area.shortDescription}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {errors?.specialisms && (
+        <p role="alert" className="text-sm text-red-600">
+          {errors.specialisms}
+        </p>
+      )}
+
+      {selectedAreas.length > 0 ? (
+        selectedAreas.map((area) => (
           <section className={panel} key={area.id}>
-            <div className="flex items-center justify-between">
-              <h2 className={heading}>{area.name}</h2>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className={heading}>{area.name}</h2>
+                  {area.groupName && (
+                    <Badge variant="slate" size="sm">
+                      {area.groupName}
+                    </Badge>
+                  )}
+                </div>
+                {area.shortDescription && (
+                  <p className="mt-1 text-xs text-slate-500">{area.shortDescription}</p>
+                )}
+              </div>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => change({ ...value, ids: value.ids.filter((id) => id !== area.id) })}
+                onClick={() => toggleArea(area.id)}
               >
                 Remove
               </Button>
             </div>
-            <h3 className="text-sm font-medium">Specialisms</h3>
+            <h3 className="text-sm font-medium text-slate-700">Specialisms</h3>
             <SpecialismTagPicker
               options={area.options}
               value={value.tags[area.id] ?? []}
               onChange={(tags) => change({ ...value, tags: { ...value.tags, [area.id]: tags } })}
             />
           </section>
-        ))}
-      {!value.areas.length ? (
-        <p className="text-sm text-slate-500">No practice areas are available.</p>
+        ))
       ) : (
-        <div className="flex gap-3">
-          <select
-            aria-label="Practice area to add"
-            value={candidate}
-            onChange={(e) => setCandidate(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border px-3 text-sm"
-          >
-            <option value="">Add a practice area…</option>
-            {value.areas
-              .filter((a) => !value.ids.includes(a.id))
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-          </select>
-          <Button
-            variant="outline"
-            type="button"
-            disabled={!candidate}
-            onClick={() => {
-              change({ ...value, ids: [...value.ids, Number(candidate)] });
-              setCandidate('');
-            }}
-          >
-            Add
-          </Button>
-        </div>
+        value.areas.length > 0 && (
+          <p className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-sm text-slate-500">
+            Select at least one practice area above to add or edit specialisms.
+          </p>
+        )
       )}
     </>
   );

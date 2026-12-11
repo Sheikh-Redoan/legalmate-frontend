@@ -25,12 +25,13 @@ const validId = (n: number) => Number.isSafeInteger(n) && n > 0;
 export function profileDraft(raw: unknown) {
   const p = record(record(raw).profile ?? raw);
   if (
-    !['full_name', 'name', 'bio', 'sra_number', 'experience_years', 'avatar'].some((key) => key in p)
+    !['full_name', 'name', 'firm_name', 'bio', 'sra_number', 'experience_years', 'avatar'].some((key) => key in p)
   ) {
     throw new Error('The saved profile could not be read.');
   }
   return {
-    full_name: text(p.full_name ?? p.name),
+    name: text(p.name ?? p.full_name),
+    firm_name: text(p.firm_name),
     job_title: text(p.job_title),
     sra_number: text(p.sra_number),
     bio: text(p.bio),
@@ -44,7 +45,8 @@ export function profileDraft(raw: unknown) {
 export function profileBody(profile: ReturnType<typeof profileDraft>) {
   const body = new FormData();
   for (const key of [
-    'full_name',
+    'name',
+    'firm_name',
     'job_title',
     'sra_number',
     'bio',
@@ -78,12 +80,63 @@ export function locationDraft(raw: unknown) {
 export interface Area {
   id: number;
   name: string;
+  slug?: string;
+  shortDescription?: string;
+  groupName?: string;
   options: string[];
 }
+
+export interface AreaGroup {
+  id: number;
+  name: string;
+  slug: string;
+  areaIds: number[];
+}
+
 export function hasAreaCatalogue(raw: unknown) {
   const p = record(record(raw).services ?? raw);
-  return Array.isArray(raw) || [p.available_practice_areas, p.all_practice_areas, p.available_areas, p.available].some(Array.isArray) ||
-    list(p.practice_areas).some(area => 'selected' in record(area) || 'is_selected' in record(area));
+  return (
+    Array.isArray(raw) ||
+    [p.available_practice_areas, p.all_practice_areas, p.available_areas, p.available].some(Array.isArray) ||
+    list(p.practice_areas).some((area) => 'selected' in record(area) || 'is_selected' in record(area))
+  );
+}
+
+const isSelectedFlag = (v: unknown) => [true, 1, '1'].includes(v as boolean | number | string);
+
+function flattenCatalogue(catalogue: unknown[]): {
+  flatAreas: Data[];
+  groups: AreaGroup[];
+} {
+  const flatAreas: Data[] = [];
+  const groups: AreaGroup[] = [];
+
+  for (const item of catalogue) {
+    const entry = record(item);
+    if (Array.isArray(entry.practice_areas)) {
+      const groupName = text(entry.name);
+      const areaIds: number[] = [];
+      for (const nestedArea of entry.practice_areas) {
+        const area = record(nestedArea);
+        const id = idOf(area);
+        if (!validId(id)) continue;
+        areaIds.push(id);
+        flatAreas.push({ ...area, __groupName: groupName });
+      }
+      if (areaIds.length) {
+        groups.push({
+          id: Number(entry.id) || groups.length + 1,
+          name: groupName || `Category ${groups.length + 1}`,
+          slug: text(entry.slug),
+          areaIds,
+        });
+      }
+    } else {
+      flatAreas.push(entry);
+    }
+  }
+
+  return { flatAreas, groups };
 }
 
 export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
@@ -96,9 +149,12 @@ export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
     publicAreas ??
     p.practice_areas ??
     raw;
-  const marked = list(catalogue).filter((a) =>
-    [true, 1, '1'].includes((record(a).is_selected ?? record(a).selected) as boolean | number | string)
-  );
+
+  const { flatAreas, groups } = Array.isArray(catalogue)
+    ? flattenCatalogue(catalogue)
+    : { flatAreas: [], groups: [] };
+
+  const marked = flatAreas.filter((a) => isSelectedFlag(a.is_selected ?? a.selected));
   const selected = list(
     p.selected_practice_areas ??
       p.selected_areas ??
@@ -106,14 +162,18 @@ export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
       p.practice_area_ids ??
       p.selected_practice_area_ids ??
       (catalogue !== p.practice_areas ? p.practice_areas : undefined) ??
-      marked
+      (marked.length ? marked : undefined)
   );
-  if (!Array.isArray(catalogue) && !selected.length)
+  const selectedItems = selected.length ? selected : marked;
+
+  if (!Array.isArray(catalogue) && !selectedItems.length)
     throw new Error('The practice area catalogue could not be read.');
-  const ids = [...new Set(selected.map(idOf).filter(validId))];
+
+  const ids = [...new Set(selectedItems.map(idOf).filter(validId))];
   const areas = new Map<number, Area>();
   const tags: Record<string, string[]> = {};
-  for (const item of [...list(catalogue), ...selected]) {
+
+  for (const item of [...flatAreas, ...selectedItems]) {
     const id = idOf(item);
     if (!validId(id)) continue;
     const a = record(item),
@@ -121,6 +181,9 @@ export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
     areas.set(id, {
       id,
       name: text(a.name ?? a.practice_area_name) || previous?.name || `Practice area ${id}`,
+      slug: text(a.slug) || previous?.slug,
+      shortDescription: text(a.short_description) || previous?.shortDescription,
+      groupName: text(a.__groupName) || previous?.groupName,
       options: [
         ...new Set([
           ...(previous?.options ?? []),
@@ -129,7 +192,8 @@ export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
       ],
     });
   }
-  for (const item of selected) {
+
+  for (const item of selectedItems) {
     const id = idOf(item);
     const source =
       record(p.selected_specialisms ?? p.specialisms)[id] ??
@@ -137,7 +201,8 @@ export function servicesDraft(raw: unknown, publicAreas?: unknown[]) {
       record(item).specialisms;
     if (validId(id)) tags[id] = names(source);
   }
-  return { areas: [...areas.values()], ids, tags };
+
+  return { areas: [...areas.values()], groups, ids, tags };
 }
 
 export function servicesBody(s: ReturnType<typeof servicesDraft>) {

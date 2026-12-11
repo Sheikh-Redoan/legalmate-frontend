@@ -16,6 +16,20 @@ export function apiErrorMessage(error: unknown) {
   return 'Unable to complete the request. Please try again.';
 }
 
+export function apiFieldErrors(error: unknown): Record<string, string> {
+  const detail = axios.isAxiosError(error) ? error.response?.data : error;
+  if (!detail || typeof detail !== 'object' || !('errors' in detail) || !detail.errors || typeof detail.errors !== 'object') {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(detail.errors).flatMap(([key, value]) => {
+      const items = Array.isArray(value) ? value : [value];
+      const first = items.find((item): item is string => typeof item === 'string' && item.trim().length > 0);
+      return first ? [[key, first]] : [];
+    })
+  );
+}
+
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'https://legalmate.jammersguild.com',
   headers: {
