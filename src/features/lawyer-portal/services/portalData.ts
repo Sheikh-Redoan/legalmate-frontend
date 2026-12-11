@@ -248,3 +248,38 @@ export function mergeReviewsRefresh(current: ReviewSummary, refreshed: unknown):
     showRating: typeof u.show_google_rating === 'boolean' ? u.show_google_rating : current.showRating,
   };
 }
+
+export interface ActiveSession {
+  device: string;
+  lastActive: string;
+}
+
+export interface AccountSettingsSummary {
+  name: string;
+  email: string;
+  verified: boolean;
+  activeSessions: ActiveSession[];
+}
+
+export function accountSettingsSummary(value: unknown): AccountSettingsSummary {
+  const root = object(value);
+  const d = object(root.account_details ?? root.account ?? root.user ?? root);
+  const rawSessions = d.active_sessions ?? root.active_sessions ?? d.sessions ?? root.sessions;
+
+  return {
+    name: text(d.contact_name, d.name, d.full_name),
+    email: text(d.login_email, d.email),
+    verified: d.is_email_verified === true || d.email_verified === true || !!d.email_verified_at,
+    activeSessions: Array.isArray(rawSessions)
+      ? rawSessions
+          .map((item) => {
+            const s = nested(item);
+            return {
+              device: text(s.device, s.user_agent, s.browser, s.name),
+              lastActive: text(s.last_active, s.last_activity, s.updated_at),
+            };
+          })
+          .filter((s) => s.device || s.lastActive)
+      : [],
+  };
+}

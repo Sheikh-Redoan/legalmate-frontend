@@ -1,29 +1,50 @@
+import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
+import { CheckCircle2, Monitor, ShieldCheck } from 'lucide-react';
+import { apiFieldErrors } from '@/api/axiosClient';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PasswordFieldWithToggle } from '@/features/auth/components/PasswordFieldWithToggle';
+import { formatDateTimeUk } from '@/utils/formatters';
 import { ActionError, PortalPage, QueryState, panel } from '../../layout/PortalPage';
-import { usePortalData, usePortalAction } from '../../services/usePortalData';
-import { object, text } from '../../services/portalData';
+import { accountSettingsSummary } from '../../services/portalData';
+import { solicitorPostResult } from '../../services/solicitorApi';
+import { usePortalData } from '../../services/usePortalData';
 
-function settings(value: unknown) {
-  const root = object(value);
-  const d = object(root.account_details ?? root.account ?? root.user ?? root);
-  return {
-    name: text(d.contact_name, d.name, d.full_name),
-    email: text(d.login_email, d.email),
-    verified: !!d.email_verified_at || d.email_verified === true,
-  };
+interface PasswordFormValues {
+  current_password: string;
+  new_password: string;
+  new_password_confirmation: string;
 }
+
+function formatLastActive(value: string) {
+  if (!value) return '';
+  return Number.isFinite(Date.parse(value)) ? formatDateTimeUk(value) : value;
+}
+
 export function AccountSettingsPage() {
-  const query = usePortalData('account-settings', settings);
-  const action = usePortalAction();
+  const query = usePortalData('account-settings', accountSettingsSummary);
   const {
     register,
     handleSubmit,
     getValues,
+    setError,
     reset,
     formState: { errors },
-  } = useForm<{ current_password: string; new_password: string; new_password_confirmation: string }>();
+  } = useForm<PasswordFormValues>();
+
+  const changePassword = useMutation({
+    mutationFn: (body: PasswordFormValues) => solicitorPostResult('change-password', body),
+    onSuccess: () => reset(),
+    onError: (err) => {
+      const fieldErrors = apiFieldErrors(err);
+      for (const field of ['current_password', 'new_password', 'new_password_confirmation'] as const) {
+        if (fieldErrors[field]) setError(field, { message: fieldErrors[field] });
+      }
+    },
+  });
+
   return (
     <PortalPage
       title="Account settings"
@@ -31,47 +52,100 @@ export function AccountSettingsPage() {
     >
       <QueryState query={query}>
         {(d) => (
-          <div className={panel}>
-            <h2 className="font-semibold mb-4">Account details</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input readOnly label="Contact name" value={d.name} />
-              <Input
-                readOnly
-                label="Login email"
-                value={d.email}
-                helperText={d.verified ? 'Verified' : undefined}
-              />
-            </div>
-          </div>
+          <>
+            <section className={panel}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold">Account details</h2>
+                <Badge variant={d.verified ? 'success' : 'warning'} size="sm">
+                  {d.verified && <ShieldCheck size={13} />}
+                  {d.verified ? 'Email verified' : 'Email unverified'}
+                </Badge>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input readOnly label="Contact name" value={d.name} />
+                <Input
+                  readOnly
+                  label="Login email"
+                  value={d.email}
+                  helperText={d.verified ? 'Verified email address' : 'Email verification pending'}
+                />
+              </div>
+            </section>
+
+            <section className={panel}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-semibold">Active sessions</h2>
+                  <p className="mt-0.5 text-sm text-slate-500">
+                    Devices currently signed in to your solicitor account.
+                  </p>
+                </div>
+                <Badge variant="slate" size="sm">
+                  {d.activeSessions.length} {d.activeSessions.length === 1 ? 'session' : 'sessions'}
+                </Badge>
+              </div>
+              {d.activeSessions.length > 0 ? (
+                <ul className="divide-y divide-slate-100 rounded-lg border border-slate-100">
+                  {d.activeSessions.map((session, index) => {
+                    const lastActiveText = formatLastActive(session.lastActive);
+                    const isActiveNow = lastActiveText.toLowerCase() === 'active now';
+                    return (
+                      <li
+                        key={`${session.device}-${index}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600">
+                            <Monitor size={17} />
+                          </span>
+                          <span className="text-sm font-medium text-slate-900">
+                            {session.device || 'Signed-in device'}
+                          </span>
+                        </div>
+                        {lastActiveText && (
+                          <Badge variant={isActiveNow ? 'success' : 'slate'} size="sm">
+                            {isActiveNow && (
+                              <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            )}
+                            {lastActiveText}
+                          </Badge>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="text-sm text-slate-500">No active session information available.</p>
+              )}
+            </section>
+          </>
         )}
       </QueryState>
+
       <form
         className={panel}
-        onSubmit={handleSubmit((body) =>
-          action.mutate({ path: 'change-password', body }, { onSuccess: () => reset() })
-        )}
+        onSubmit={handleSubmit((body) => changePassword.mutate(body))}
       >
-        <h2 className="font-semibold mb-4">Change password</h2>
+        <h2 className="mb-4 font-semibold">Change password</h2>
         <div className="grid gap-4 md:grid-cols-3">
-          <Input
+          <PasswordFieldWithToggle
             required
             label="Current password"
-            type="password"
             autoComplete="current-password"
+            error={errors.current_password?.message}
             {...register('current_password')}
           />
-          <Input
+          <PasswordFieldWithToggle
             required
             label="New password"
-            type="password"
             minLength={8}
             autoComplete="new-password"
+            error={errors.new_password?.message}
             {...register('new_password')}
           />
-          <Input
+          <PasswordFieldWithToggle
             required
             label="Confirm new password"
-            type="password"
             autoComplete="new-password"
             error={errors.new_password_confirmation?.message}
             {...register('new_password_confirmation', {
@@ -79,11 +153,16 @@ export function AccountSettingsPage() {
             })}
           />
         </div>
-        <Button className="mt-4" isLoading={action.isPending}>
+        <Button className="mt-4" isLoading={changePassword.isPending}>
           Update password
         </Button>
-        <ActionError error={action.error} />
-        {action.isSuccess && <p role="status">Password updated.</p>}
+        <ActionError error={changePassword.error} />
+        {changePassword.isSuccess && (
+          <p role="status" className="mt-3 flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+            <CheckCircle2 size={16} />
+            {changePassword.data?.message || 'Password updated.'}
+          </p>
+        )}
       </form>
     </PortalPage>
   );

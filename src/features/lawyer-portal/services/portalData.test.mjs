@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  accountSettingsSummary,
   dashboardSummary,
   enquiryRow,
   list,
@@ -162,4 +163,30 @@ test('reviewsSummary parses /api/solicitor/reviews fields and mergeReviewsRefres
   assert.equal(updated.lastRefreshed, 'Just now');
   assert.equal(updated.status, 'no_rating');
   assert.equal(updated.showRating, true);
+});
+
+test('accountSettingsSummary parses /api/solicitor/account-settings including is_email_verified and active_sessions', () => {
+  const summary = accountSettingsSummary({
+    contact_name: 'Shakhawat',
+    login_email: 'darkterminal0@gmail.com',
+    is_email_verified: true,
+    active_sessions: [
+      {
+        device: 'Chrome on Windows · Current session',
+        last_active: 'Active now',
+      },
+    ],
+  });
+
+  assert.deepEqual(summary, {
+    name: 'Shakhawat',
+    email: 'darkterminal0@gmail.com',
+    verified: true,
+    activeSessions: [
+      {
+        device: 'Chrome on Windows · Current session',
+        lastActive: 'Active now',
+      },
+    ],
+  });
 });

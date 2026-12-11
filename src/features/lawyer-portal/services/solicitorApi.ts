@@ -26,13 +26,17 @@ export async function solicitorGet<T>(
   return data.data;
 }
 
-export async function solicitorPost<T = unknown>(tab: string, body?: object | FormData) {
+export async function solicitorPostResult<T = unknown>(tab: string, body?: object | FormData) {
   const { data } = await apiClient.post<Envelope<T>>(`${ENDPOINTS.SOLICITOR_PORTAL}/${tab}`, body, {
     withCredentials: false,
     headers: body instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
   });
   check(data);
-  return data.data;
+  return { data: data.data, message: data.message };
+}
+
+export async function solicitorPost<T = unknown>(tab: string, body?: object | FormData) {
+  return (await solicitorPostResult<T>(tab, body)).data;
 }
 
 export async function endSolicitorSession() {
