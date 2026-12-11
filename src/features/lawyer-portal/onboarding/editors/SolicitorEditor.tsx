@@ -298,8 +298,12 @@ export function SolicitorEditor(props: EditorProps) {
             {
               title: 'Fees',
               detail:
-                f.rows.map((r) => `${r.service_description} · £${r.price}`).join('\n') ||
-                'No fees listed',
+                f.rows
+                  .map(
+                    (r) =>
+                      `${r.service_description} · £${r.price} (${r.fee_type.replaceAll('_', ' ')}, ${r.vat_type.replaceAll('_', ' ')})`
+                  )
+                  .join('\n') || 'No fees listed',
             },
           ]}
         />

@@ -281,114 +281,174 @@ export function ServicesFields({ value, change, errors }: Fields<ReturnType<type
   );
 }
 
-export function FeesFields({ value, change }: Fields<ReturnType<typeof feesDraft>>) {
+const FEE_LABELS: Record<string, string> = {
+  fixed_fee: 'Fixed fee',
+  hourly_rate: 'Hourly rate',
+  plus_vat: 'Plus VAT',
+  inclusive_vat: 'Inclusive of VAT',
+  no_vat: 'No VAT',
+};
+
+function formatOptionLabel(value: string) {
+  return FEE_LABELS[value] ?? value.replaceAll('_', ' ');
+}
+
+export function FeesFields({ value, change, errors }: Fields<ReturnType<typeof feesDraft>>) {
   const update = (i: number, key: keyof Fee, v: string) =>
     change({ ...value, rows: value.rows.map((r, n) => (i === n ? { ...r, [key]: v } : r)) });
+
   const select = (
     row: Fee,
     i: number,
     key: 'fee_type' | 'vat_type',
     label: string,
     options: string[]
-  ) => (
-    <label className="text-sm font-medium text-slate-700">
-      {label}
-      <select
-        required
-        value={row[key]}
-        onChange={(e) => update(i, key, e.target.value)}
-        className="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 capitalize"
-      >
-        <option value="">Select…</option>
-        {[...new Set([...options, row[key]].filter(Boolean))].map((v) => (
-          <option key={v} value={v}>
-            {v.replaceAll('_', ' ')}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+  ) => {
+    const fieldError = errors?.[`fees.${i}.${key}`];
+    return (
+      <label className="text-sm font-medium text-slate-700">
+        {label}
+        <select
+          required
+          value={row[key]}
+          onChange={(e) => update(i, key, e.target.value)}
+          className={`mt-1.5 block w-full rounded-lg border bg-white px-3 py-2.5 text-sm ${
+            fieldError ? 'border-red-300' : 'border-slate-300'
+          }`}
+        >
+          <option value="">Select…</option>
+          {[...new Set([...options, row[key]].filter(Boolean))].map((v) => (
+            <option key={v} value={v}>
+              {formatOptionLabel(v)}
+            </option>
+          ))}
+        </select>
+        {fieldError && <span className="mt-1 block text-xs font-normal text-red-600">{fieldError}</span>}
+      </label>
+    );
+  };
+
   return (
     <section className={panel}>
-      <h2 className={heading}>Fee schedule</h2>
-      {!value.rows.length && (
-        <p className="text-sm text-slate-500">
-          No fees added.{!value.areas.length && ' Select a practice area in Services first.'}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className={heading}>Fee schedule</h2>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Add transparent fixed fees or hourly rates for your practice areas.
+          </p>
+        </div>
+        <Badge variant={value.rows.length ? 'brand' : 'slate'} size="sm">
+          {value.rows.length} {value.rows.length === 1 ? 'fee' : 'fees'}
+        </Badge>
+      </div>
+
+      {errors?.fees && (
+        <p role="alert" className="text-sm text-red-600">
+          {errors.fees}
         </p>
       )}
-      {value.areas.map((area) => (
-        <section className="overflow-hidden rounded-lg border" key={area.id}>
-          <h3 className="border-b bg-slate-50 px-4 py-3 text-sm font-semibold">{area.name}</h3>
-          {value.rows.map(
-            (row, i) =>
-              Number(row.practice_area_id) === area.id && (
-                <fieldset key={i} className="space-y-4 border-b p-4">
-                  <legend className="sr-only">
-                    {area.name}, fee {i + 1}
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr_1fr_auto] lg:items-end">
-                    {select(row, i, 'fee_type', 'Fee type', ['fixed_fee', 'hourly_rate'])}
-                    <Input
-                      label="Service description"
-                      id={`fee-description-${i}`}
-                      required
-                      value={row.service_description}
-                      onChange={(e) => update(i, 'service_description', e.target.value)}
-                    />
-                    <Input
-                      label="Price (£)"
-                      id={`fee-price-${i}`}
-                      required
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={row.price}
-                      onChange={(e) => update(i, 'price', e.target.value)}
-                    />
-                    {select(row, i, 'vat_type', 'VAT', ['plus_vat', 'inclusive_vat', 'no_vat'])}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      aria-label={`Remove fee ${i + 1}`}
-                      onClick={() => change({ ...value, rows: value.rows.filter((_, n) => n !== i) })}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <Textarea
-                    label="Fee notes"
-                    id={`fee-notes-${i}`}
-                    rows={2}
-                    value={row.fee_notes}
-                    onChange={(e) => update(i, 'fee_notes', e.target.value)}
+
+      {!value.areas.length && (
+        <p className="text-sm text-slate-500">
+          No practice areas selected. Select a practice area in Services first.
+        </p>
+      )}
+
+      {value.areas.map((area) => {
+        const areaRows = value.rows
+          .map((row, index) => ({ row, index }))
+          .filter(({ row }) => Number(row.practice_area_id) === area.id);
+
+        return (
+          <section className="overflow-hidden rounded-lg border border-slate-200" key={area.id}>
+            <div className="flex items-center justify-between gap-2 border-b bg-slate-50 px-4 py-3">
+              <h3 className="text-sm font-semibold text-slate-900">{area.name}</h3>
+              <Badge variant="slate" size="sm">
+                {areaRows.length} {areaRows.length === 1 ? 'fee' : 'fees'}
+              </Badge>
+            </div>
+
+            {!areaRows.length && (
+              <p className="border-b px-4 py-3 text-sm text-slate-500">
+                No fees added for {area.name} yet.
+              </p>
+            )}
+
+            {areaRows.map(({ row, index: i }) => (
+              <fieldset key={i} className="space-y-4 border-b p-4">
+                <legend className="sr-only">
+                  {area.name}, fee {i + 1}
+                </legend>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr_1fr_1fr_auto] lg:items-end">
+                  {select(row, i, 'fee_type', 'Fee type', ['fixed_fee', 'hourly_rate'])}
+                  <Input
+                    label="Service description"
+                    id={`fee-description-${i}`}
+                    required
+                    value={row.service_description}
+                    error={errors?.[`fees.${i}.service_description`]}
+                    onChange={(e) => update(i, 'service_description', e.target.value)}
                   />
-                </fieldset>
-              )
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() =>
-              change({
-                ...value,
-                rows: [
-                  ...value.rows,
-                  {
-                    practice_area_id: String(area.id),
-                    fee_type: 'fixed_fee',
-                    service_description: '',
-                    price: '',
-                    vat_type: 'plus_vat',
-                    fee_notes: '',
-                  },
-                ],
-              })
-            }
-          >
-            + Add fee
-          </Button>
-        </section>
-      ))}
+                  <Input
+                    label="Price (£)"
+                    id={`fee-price-${i}`}
+                    required
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={row.price}
+                    error={errors?.[`fees.${i}.price`]}
+                    onChange={(e) => update(i, 'price', e.target.value)}
+                  />
+                  {select(row, i, 'vat_type', 'VAT', ['plus_vat', 'inclusive_vat', 'no_vat'])}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    aria-label={`Remove fee ${i + 1}`}
+                    onClick={() => change({ ...value, rows: value.rows.filter((_, n) => n !== i) })}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                <Textarea
+                  label="Fee notes"
+                  id={`fee-notes-${i}`}
+                  rows={2}
+                  value={row.fee_notes}
+                  error={errors?.[`fees.${i}.fee_notes`]}
+                  onChange={(e) => update(i, 'fee_notes', e.target.value)}
+                />
+              </fieldset>
+            ))}
+
+            <div className="p-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  change({
+                    ...value,
+                    rows: [
+                      ...value.rows,
+                      {
+                        practice_area_id: String(area.id),
+                        fee_type: 'fixed_fee',
+                        service_description: '',
+                        price: '',
+                        vat_type: 'plus_vat',
+                        fee_notes: '',
+                      },
+                    ],
+                  })
+                }
+              >
+                + Add fee
+              </Button>
+            </div>
+          </section>
+        );
+      })}
     </section>
   );
 }

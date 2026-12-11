@@ -222,13 +222,41 @@ export interface Fee {
 }
 export function feesDraft(raw: unknown, services: ReturnType<typeof servicesDraft>) {
   const p = record(raw);
+  const practiceAreas = Array.isArray(p.practice_areas) ? p.practice_areas : undefined;
+  const hasNestedAreaFees =
+    practiceAreas?.some((item) => {
+      const g = record(item);
+      const nestedFees = g.fees ?? g.tiers ?? g.fee_tiers;
+      return Array.isArray(nestedFees) && nestedFees.length > 0;
+    }) ?? false;
+
   const source = Array.isArray(raw)
     ? raw
-    : (p.fees ?? p.fee_tiers ?? p.tiers ?? p.practice_areas ?? p.groups);
+    : Array.isArray(p.fees) && (p.fees.length > 0 || !hasNestedAreaFees)
+      ? p.fees
+      : (p.fee_tiers ?? p.tiers ?? practiceAreas ?? p.groups);
+
   if (!Array.isArray(source)) throw new Error('The saved fee schedule could not be read.');
+
   const areas = new Map(
     services.areas.filter((a) => services.ids.includes(a.id)).map((a) => [a.id, a.name])
   );
+
+  if (practiceAreas) {
+    for (const item of practiceAreas) {
+      const group = record(item);
+      const id = Number(group.practice_area_id ?? record(group.practice_area).id ?? group.id);
+      if (validId(id)) {
+        areas.set(
+          id,
+          text(group.practice_area_name ?? record(group.practice_area).name ?? group.name) ||
+            areas.get(id) ||
+            `Practice area ${id}`
+        );
+      }
+    }
+  }
+
   const rows: Fee[] = [];
   for (const item of source) {
     const group = record(item),
@@ -270,10 +298,11 @@ export function feesDraft(raw: unknown, services: ReturnType<typeof servicesDraf
 export function feesBody({ rows }: ReturnType<typeof feesDraft>) {
   return {
     fees: rows.map((r) => ({
-      ...r,
       practice_area_id: Number(r.practice_area_id),
-      price: Number(r.price),
+      fee_type: r.fee_type,
       service_description: r.service_description.trim(),
+      price: Number(r.price),
+      vat_type: r.vat_type,
       fee_notes: r.fee_notes.trim() || null,
     })),
   };

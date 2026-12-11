@@ -102,3 +102,88 @@ test('grouped /api/solicitor/services response preserves categories, description
     specialisms: { 1: ['Divorce & separation', 'Child arrangements'] },
   });
 });
+
+test('/api/solicitor/fees response loads practice areas, fees, and produces clean POST payload', () => {
+  const service = servicesDraft([
+    {
+      id: 1,
+      name: 'Personal Law',
+      practice_areas: [{ id: 1, name: 'Family Law', is_selected: true, specialisms: [] }],
+    },
+  ]);
+
+  const draft = feesDraft(
+    {
+      practice_areas: [
+        {
+          id: 1,
+          name: 'Family Law',
+          slug: 'family-law',
+          fees_count: 2,
+          fees: [
+            {
+              id: 1,
+              fee_type: 'fixed_fee',
+              service_description: 'Uncontested divorce',
+              price: 650,
+              vat_type: 'plus_vat',
+              fee_notes: 'Court fee charged separately.',
+            },
+            {
+              id: 2,
+              fee_type: 'hourly_rate',
+              service_description: 'Financial settlement work',
+              price: 235,
+              vat_type: 'plus_vat',
+              fee_notes: null,
+            },
+          ],
+        },
+      ],
+      fees: [
+        {
+          id: 1,
+          practice_area_id: 1,
+          fee_type: 'fixed_fee',
+          service_description: 'Uncontested divorce',
+          price: 650,
+          vat_type: 'plus_vat',
+          fee_notes: 'Court fee charged separately.',
+        },
+        {
+          id: 2,
+          practice_area_id: 1,
+          fee_type: 'hourly_rate',
+          service_description: 'Financial settlement work',
+          price: 235,
+          vat_type: 'plus_vat',
+          fee_notes: null,
+        },
+      ],
+    },
+    service
+  );
+
+  assert.deepEqual(draft.areas, [{ id: 1, name: 'Family Law' }]);
+  assert.equal(draft.rows.length, 2);
+  assert.deepEqual(feesBody(draft), {
+    fees: [
+      {
+        practice_area_id: 1,
+        fee_type: 'fixed_fee',
+        service_description: 'Uncontested divorce',
+        price: 650,
+        vat_type: 'plus_vat',
+        fee_notes: 'Court fee charged separately.',
+      },
+      {
+        practice_area_id: 1,
+        fee_type: 'hourly_rate',
+        service_description: 'Financial settlement work',
+        price: 235,
+        vat_type: 'plus_vat',
+        fee_notes: null,
+      },
+    ],
+  });
+});
