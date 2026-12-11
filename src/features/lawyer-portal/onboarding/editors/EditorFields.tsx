@@ -453,9 +453,23 @@ export function FeesFields({ value, change, errors }: Fields<ReturnType<typeof f
   );
 }
 
+const LOCATION_FIELD_META: Partial<
+  Record<keyof typeof locationFields, { placeholder?: string; helperText?: string }>
+> = {
+  service_area: {
+    placeholder: 'e.g. Greater Manchester; video appointments UK-wide',
+    helperText: 'Regions you cover or remote/video appointment availability.',
+  },
+  website: {
+    placeholder: 'https://example.co.uk',
+    helperText: 'Include https://',
+  },
+};
+
 export function LocationFields({
   value,
   change,
+  errors,
   part,
 }: Fields<ReturnType<typeof locationDraft>> & { part?: 'address' | 'contact' }) {
   const field = (k: keyof typeof value, type = 'text') => (
@@ -465,6 +479,9 @@ export function LocationFields({
       label={locationFields[k]}
       type={type}
       value={value[k]}
+      error={errors?.[k]}
+      placeholder={LOCATION_FIELD_META[k]?.placeholder}
+      helperText={LOCATION_FIELD_META[k]?.helperText}
       onChange={(e) => change({ ...value, [k]: e.target.value })}
     />
   );

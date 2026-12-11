@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileDraft, profileBody, servicesDraft, servicesBody, feesDraft, feesBody, locationDraft } from './editorData.ts';
+import { profileDraft, profileBody, servicesDraft, servicesBody, feesDraft, feesBody, locationDraft, locationBody } from './editorData.ts';
 
 test('profile upload preserves zero experience, submits name and firm_name, submits languages as text, and omits an unchanged avatar', () => {
   const profile = profileDraft({
@@ -185,5 +185,27 @@ test('/api/solicitor/fees response loads practice areas, fees, and produces clea
         fee_notes: null,
       },
     ],
+  });
+});
+
+test('/api/solicitor/location response loads all 7 fields and trims POST payload', () => {
+  const draft = locationDraft({
+    office_address: ' 1 Demo Street ',
+    city: 'Manchester',
+    postcode: ' M3 3AA ',
+    service_area: 'Greater Manchester; video appointments UK-wide',
+    public_email: 'enquiries@coleashby.example',
+    phone: '0161 000 0001',
+    website: ' https://coleashby.example ',
+  });
+
+  assert.deepEqual(locationBody(draft), {
+    office_address: '1 Demo Street',
+    city: 'Manchester',
+    postcode: 'M3 3AA',
+    service_area: 'Greater Manchester; video appointments UK-wide',
+    public_email: 'enquiries@coleashby.example',
+    phone: '0161 000 0001',
+    website: 'https://coleashby.example',
   });
 });

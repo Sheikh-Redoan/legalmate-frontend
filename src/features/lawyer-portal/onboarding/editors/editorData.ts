@@ -77,6 +77,12 @@ export function locationDraft(raw: unknown) {
   >;
 }
 
+export function locationBody(location: ReturnType<typeof locationDraft>) {
+  return Object.fromEntries(
+    Object.keys(locationFields).map((k) => [k, location[k as keyof typeof locationFields].trim()])
+  ) as Record<keyof typeof locationFields, string>;
+}
+
 export interface Area {
   id: number;
   name: string;

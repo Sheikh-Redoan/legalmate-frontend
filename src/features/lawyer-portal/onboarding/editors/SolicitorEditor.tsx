@@ -13,6 +13,7 @@ import {
   feesBody,
   feesDraft,
   hasAreaCatalogue,
+  locationBody,
   locationDraft,
   profileBody,
   profileDraft,
@@ -314,7 +315,7 @@ export function SolicitorEditor(props: EditorProps) {
           key="location"
           {...props}
           load={loadLocation}
-          body={(l) => l}
+          body={locationBody}
           FieldsComponent={LocationFields}
           summary={(l) => [
             {
