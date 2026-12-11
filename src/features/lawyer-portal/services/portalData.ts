@@ -176,3 +176,75 @@ export function dashboardSummary(data: unknown) {
     },
   };
 }
+
+export interface ReviewItem {
+  id: string;
+  name: string;
+  body: string;
+  rating: number | null;
+  date: string;
+}
+
+export interface ReviewSummary {
+  placeId: string;
+  rating: number | null;
+  count: number | null;
+  lastRefreshed: string;
+  status: string;
+  showRating: boolean;
+  items: ReviewItem[];
+}
+
+export function reviewsSummary(value: unknown): ReviewSummary {
+  const root = object(value);
+  const d = object(root.google_business_profile ?? root.summary ?? root);
+  return {
+    placeId: text(d.google_place_id, d.place_id),
+    rating: numberOrNull(d.google_rating, d.average_rating, d.rating),
+    count: numberOrNull(d.google_reviews_count, d.review_count, d.total_reviews),
+    lastRefreshed: text(
+      d.last_refreshed,
+      d.google_last_synced_at,
+      d.last_synced_at,
+      d.last_refreshed_at
+    ),
+    status: text(d.google_sync_status, d.sync_status),
+    showRating: typeof d.show_google_rating === 'boolean' ? d.show_google_rating : true,
+    items: Array.isArray(root.reviews)
+      ? root.reviews.map((x, index) => {
+          const r = nested(x);
+          return {
+            id: text(r.id) || String(index),
+            name: text(r.author_name, r.author) || 'Google Reviewer',
+            body: text(r.text, r.comment),
+            rating: numberOrNull(r.rating),
+            date: text(r.relative_time_description, r.created_at, r.time),
+          };
+        })
+      : [],
+  };
+}
+
+export function mergeReviewsRefresh(current: ReviewSummary, refreshed: unknown): ReviewSummary {
+  const u = nested(refreshed);
+  const nextRating = numberOrNull(u.google_rating, u.average_rating, u.rating);
+  const nextCount = numberOrNull(u.google_reviews_count, u.review_count, u.total_reviews);
+  const nextRefreshed = text(
+    u.last_refreshed,
+    u.google_last_synced_at,
+    u.last_synced_at,
+    u.last_refreshed_at
+  );
+  const nextStatus = text(u.google_sync_status, u.sync_status);
+  const nextPlaceId = text(u.google_place_id, u.place_id);
+
+  return {
+    ...current,
+    placeId: nextPlaceId || current.placeId,
+    rating: nextRating !== null ? nextRating : current.rating,
+    count: nextCount !== null ? nextCount : current.count,
+    lastRefreshed: nextRefreshed || current.lastRefreshed,
+    status: nextStatus || current.status,
+    showRating: typeof u.show_google_rating === 'boolean' ? u.show_google_rating : current.showRating,
+  };
+}

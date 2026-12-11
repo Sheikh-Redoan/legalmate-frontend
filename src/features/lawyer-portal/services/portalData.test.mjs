@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dashboardSummary, enquiryRow, list } from './portalData.ts';
+import {
+  dashboardSummary,
+  enquiryRow,
+  list,
+  mergeReviewsRefresh,
+  reviewsSummary,
+} from './portalData.ts';
 
 test('enquiry pages preserve pagination and the client contact used by reply links', () => {
   const data = { enquiries: { data: [{ id: 12, client: { name: 'Test client', email: 'test@example.invalid' }, practice_area: { name: 'Family' } }], last_page: 3 } };
@@ -122,4 +128,38 @@ test('dashboardSummary formats populated preview details and preserves zero comp
   assert.equal(summary.preview.feeHighlight, 'Fixed fee from £250');
   assert.equal(summary.preview.profileUrl, '/solicitors/42');
   assert.deepEqual(summary.activity, { views: 120, enquiries: 5, compareAdds: 9 });
+});
+
+test('reviewsSummary parses /api/solicitor/reviews fields and mergeReviewsRefresh updates summary', () => {
+  const summary = reviewsSummary({
+    google_place_id: null,
+    google_rating: 5,
+    google_reviews_count: 0,
+    google_sync_status: 'no_rating',
+    show_google_rating: true,
+    last_refreshed: 'Never',
+    reviews: [],
+  });
+
+  assert.deepEqual(summary, {
+    placeId: '',
+    rating: 5,
+    count: 0,
+    lastRefreshed: 'Never',
+    status: 'no_rating',
+    showRating: true,
+    items: [],
+  });
+
+  const updated = mergeReviewsRefresh(summary, {
+    google_rating: 0,
+    google_reviews_count: 0,
+    last_refreshed: 'Just now',
+  });
+
+  assert.equal(updated.rating, 0);
+  assert.equal(updated.count, 0);
+  assert.equal(updated.lastRefreshed, 'Just now');
+  assert.equal(updated.status, 'no_rating');
+  assert.equal(updated.showRating, true);
 });
