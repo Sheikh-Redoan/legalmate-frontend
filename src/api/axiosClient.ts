@@ -17,7 +17,7 @@ export function apiErrorMessage(error: unknown) {
 }
 
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://legalmate.jammersguild.com',
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://admin.legalmate.uk',
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -42,7 +42,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
     if (error.response?.status === 401 && error.config?.headers.Authorization &&
-        error.config.headers.Authorization === `Bearer ${useAuthStore.getState().token}`) {
+      error.config.headers.Authorization === `Bearer ${useAuthStore.getState().token}`) {
       const loginPath = useAuthStore.getState().user?.role === 'lawyer' ? '/solicitor/login' : '/login';
       useAuthStore.getState().logout();
       if (
