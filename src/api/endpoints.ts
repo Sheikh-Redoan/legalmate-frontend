@@ -38,4 +38,12 @@ export const ENDPOINTS = {
   },
 
   SOLICITOR_PORTAL: '/api/solicitor',
+
+  SOLICITOR_ENQUIRIES: {
+    LIST: '/api/solicitor/enquiries',
+    DETAIL: (id: string | number) => `/api/solicitor/enquiries/${encodeURIComponent(String(id))}`,
+    STATUS: (id: string | number) => `/api/solicitor/enquiries/${encodeURIComponent(String(id))}/status`,
+    NOTE: (id: string | number) => `/api/solicitor/enquiries/${encodeURIComponent(String(id))}/note`,
+    OUTCOME: (id: string | number) => `/api/solicitor/enquiries/${encodeURIComponent(String(id))}/outcome`,
+  },
 };
