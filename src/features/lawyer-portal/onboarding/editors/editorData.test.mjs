@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { profileDraft, profileBody, servicesDraft, servicesBody, feesDraft, feesBody, locationDraft, locationBody } from './editorData.ts';
+import { profileDraft, profileBody, profileOverview, servicesDraft, servicesBody, feesDraft, feesBody, locationDraft, locationBody } from './editorData.ts';
 
 test('profile upload preserves zero experience, submits name and firm_name, submits languages as text, and omits an unchanged avatar', () => {
   const profile = profileDraft({
@@ -208,4 +208,100 @@ test('/api/solicitor/location response loads all 7 fields and trims POST payload
     phone: '0161 000 0001',
     website: 'https://coleashby.example',
   });
+});
+
+test('profileOverview parses extended /api/solicitor/profile fields including nulls, booleans, arrays, and zero metrics', () => {
+  const overview = profileOverview({
+    id: 12645,
+    name: 'Sarah Jenkins',
+    first_name: null,
+    last_name: null,
+    email: 'md12502077ms@gmail.com',
+    public_email: null,
+    phone: '+44 7700 900123',
+    avatar: null,
+    role: 'solicitor',
+    job_title: null,
+    sra_number: 'SRA-789123',
+    bio: null,
+    experience_years: null,
+    languages: null,
+    firm_name: 'Canary Legal Solicitors',
+    firm_sra_number: null,
+    office_address: null,
+    address_line2: null,
+    city: null,
+    postcode: null,
+    country: 'United Kingdom',
+    service_area: null,
+    website: null,
+    practice_areas: [],
+    specialisms: [],
+    hourly_rate: null,
+    consultation_fee: null,
+    offers_free_consultation: false,
+    fee_description: null,
+    fees: [],
+    google_place_id: null,
+    google_rating: null,
+    google_reviews_count: 0,
+    google_sync_status: 'no_rating',
+    show_google_rating: true,
+    google_last_synced_at: null,
+    reviews: [],
+    id_document_path: null,
+    practising_certificate_path: null,
+    insurance_certificate_path: null,
+    onboarding_step: 1,
+    application_status: 'pending',
+    listing_status: 'normal',
+    listing_visibility: 'published',
+    is_verified: false,
+    is_published: false,
+    profile_views: 0,
+    compare_adds: 0,
+    submitted_at: null,
+    approved_at: null,
+    created_at: '2026-12-11T12:45:09.000000Z',
+    updated_at: '2026-12-11T12:45:09.000000Z',
+  });
+
+  assert.equal(overview.id, '12645');
+  assert.equal(overview.email, 'md12502077ms@gmail.com');
+  assert.equal(overview.country, 'United Kingdom');
+  assert.equal(overview.onboarding_step, 1);
+  assert.equal(overview.application_status, 'pending');
+  assert.equal(overview.listing_status, 'normal');
+  assert.equal(overview.listing_visibility, 'published');
+  assert.equal(overview.is_verified, false);
+  assert.equal(overview.is_published, false);
+  assert.equal(overview.show_google_rating, true);
+  assert.equal(overview.offers_free_consultation, false);
+  assert.equal(overview.profile_views, 0);
+  assert.equal(overview.compare_adds, 0);
+  assert.equal(overview.google_reviews_count, 0);
+  assert.equal(overview.google_rating, null);
+
+  const populated = profileOverview({
+    id: 99,
+    name: 'Alex Morgan',
+    experience_years: 0,
+    practice_areas: [{ id: 1, name: 'Family Law' }],
+    specialisms: { 1: ['Divorce', 'Mediation'] },
+    hourly_rate: 250,
+    consultation_fee: 0,
+    offers_free_consultation: true,
+    fees: [{ id: 5, practice_area: { name: 'Family Law' }, fee_type: 'fixed_fee', service_description: 'Initial review', price: 150, vat_type: 'plus_vat' }],
+    google_rating: 4.9,
+    reviews: [{ id: 8, author_name: 'Jane', rating: 5, text: 'Helpful', relative_time_description: '2 weeks ago' }],
+  });
+
+  assert.equal(populated.experience_years, 0);
+  assert.deepEqual(populated.practice_areas, ['Family Law']);
+  assert.deepEqual(populated.specialisms, ['Divorce', 'Mediation']);
+  assert.equal(populated.hourly_rate, '250');
+  assert.equal(populated.consultation_fee, '0');
+  assert.equal(populated.fees[0].practiceArea, 'Family Law');
+  assert.equal(populated.google_rating, 4.9);
+  assert.equal(populated.reviews[0].author, 'Jane');
 });

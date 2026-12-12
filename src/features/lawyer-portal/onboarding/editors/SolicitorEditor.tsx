@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -8,6 +8,10 @@ import { apiErrorMessage, apiFieldErrors } from '@/api/axiosClient';
 import { getInitials } from '@/utils/formatters';
 import { publicApi } from '@/features/public/services/publicApi';
 import { solicitorGet, solicitorPost } from '@/features/lawyer-portal/services/solicitorApi';
+import {
+  ProfileExtendedSections,
+  ProfileHeroCard,
+} from '@/features/lawyer-portal/profile-management/components/ProfileOverviewSections';
 import { FeesFields, LocationFields, ProfileFields, ServicesFields, type Fields } from './EditorFields';
 import {
   feesBody,
@@ -17,10 +21,12 @@ import {
   locationDraft,
   profileBody,
   profileDraft,
+  profileOverview,
   servicesBody,
   servicesDraft,
   tabInfo,
   type EditorTab,
+  type ProfileOverview,
 } from './editorData';
 
 const loadProfile = async () => profileDraft(await solicitorGet('profile'));
@@ -53,6 +59,8 @@ type FormProps<T> = EditorProps & {
   body: (value: T) => object;
   summary: (value: T) => StepSummary[];
   FieldsComponent: ComponentType<Fields<T> & { part?: 'address' | 'contact' }>;
+  afterHeader?: ReactNode;
+  afterForm?: ReactNode;
 };
 const message = apiErrorMessage;
 
@@ -68,6 +76,8 @@ function EditorForm<T extends object>({
   body,
   summary,
   FieldsComponent,
+  afterHeader,
+  afterForm,
 }: FormProps<T>) {
   const navigate = useNavigate();
   const cache = useQueryClient();
@@ -144,129 +154,143 @@ function EditorForm<T extends object>({
 
   const name = title ?? tabInfo[tab][0];
   return (
-    <form
-      onSubmit={submit}
-      className={onSaved ? 'space-y-4' : 'mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6'}
-    >
-      <SEOHead title={`${name} | Solicitor Portal`} />
-      <div className={onSaved ? 'space-y-5 rounded-xl border bg-white p-4 sm:p-7' : 'space-y-5'}>
-        <header className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">{name}</h1>
-            <p className="mt-1 text-sm text-slate-500">{description ?? tabInfo[tab][1]}</p>
-          </div>
-          {!onSaved && draft && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              aria-expanded={preview}
-              onClick={() => setPreview(!preview)}
-            >
-              Preview
-            </Button>
-          )}
-        </header>
-        {preview && draft && (
-          <div className="space-y-2 rounded-xl border bg-white p-4">
-            <h2 className="font-semibold">Preview of your details</h2>
-            {summary(draft).map((s) => (
-              <p key={s.title} className="whitespace-pre-line break-words text-sm">
-                <strong>{s.title}:</strong> {s.detail || 'Not provided'}
-              </p>
-            ))}
-          </div>
-        )}
-        {!onSaved && (
-          <aside className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-700">
-            <strong>Changes may be reviewed</strong>
-            <p>Saving updates your profile details. It does not submit or publish your listing.</p>
-          </aside>
-        )}
-        {saved && (
-          <p role="status" className="text-sm text-emerald-700">
-            Changes saved.
-          </p>
-        )}
-        {error && (
-          <div role="alert" className="space-y-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-            <p>
-              {draft ? 'Could not save changes' : 'Could not load this section'}: {error}
-            </p>
-            {!draft && (
+    <div className={onSaved ? undefined : 'mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6'}>
+      <form onSubmit={submit} className={onSaved ? 'space-y-4' : 'space-y-5'}>
+        <SEOHead title={`${name} | Solicitor Portal`} />
+        <div className={onSaved ? 'space-y-5 rounded-xl border bg-white p-4 sm:p-7' : 'space-y-5'}>
+          <header className="flex items-center justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold text-slate-900">{name}</h1>
+              <p className="mt-1 text-sm text-slate-500">{description ?? tabInfo[tab][1]}</p>
+            </div>
+            {!onSaved && draft && (
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  setError('');
-                  setVersion((v) => v + 1);
-                }}
+                aria-expanded={preview}
+                onClick={() => setPreview(!preview)}
               >
-                Retry
+                Preview
               </Button>
             )}
-          </div>
-        )}
-        {!draft && !error && (
-          <p role="status" className="text-sm text-slate-500">
-            Loading your details…
-          </p>
-        )}
-        {draft && (
-          <fieldset disabled={saving} className="min-w-0 space-y-4">
-            <FieldsComponent
-              part={part}
-              value={draft}
-              errors={fieldErrors}
-              change={(next) => {
-                setDraft(next);
-                setDirty(true);
-                setSaved(false);
-                setError('');
-                setFieldErrors({});
-              }}
-            />
-          </fieldset>
-        )}
-      </div>
-      <footer
-        className={`flex items-center gap-3 ${onSaved ? 'justify-between' : 'sticky bottom-0 justify-end rounded-xl border bg-white p-3'}`}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={saving || (!!onSaved && !onBack)}
-          onClick={onBack ?? (() => navigate(-1))}
+          </header>
+          {afterHeader}
+          {preview && draft && (
+            <div className="space-y-2 rounded-xl border bg-white p-4">
+              <h2 className="font-semibold">Preview of your details</h2>
+              {summary(draft).map((s) => (
+                <p key={s.title} className="whitespace-pre-line break-words text-sm">
+                  <strong>{s.title}:</strong> {s.detail || 'Not provided'}
+                </p>
+              ))}
+            </div>
+          )}
+          {!onSaved && (
+            <aside className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-slate-700">
+              <strong>Changes may be reviewed</strong>
+              <p>Saving updates your profile details. It does not submit or publish your listing.</p>
+            </aside>
+          )}
+          {saved && (
+            <p role="status" className="text-sm text-emerald-700">
+              Changes saved.
+            </p>
+          )}
+          {error && (
+            <div role="alert" className="space-y-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              <p>
+                {draft ? 'Could not save changes' : 'Could not load this section'}: {error}
+              </p>
+              {!draft && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setError('');
+                    setVersion((v) => v + 1);
+                  }}
+                >
+                  Retry
+                </Button>
+              )}
+            </div>
+          )}
+          {!draft && !error && (
+            <p role="status" className="text-sm text-slate-500">
+              Loading your details…
+            </p>
+          )}
+          {draft && (
+            <fieldset disabled={saving} className="min-w-0 space-y-4">
+              <FieldsComponent
+                part={part}
+                value={draft}
+                errors={fieldErrors}
+                change={(next) => {
+                  setDraft(next);
+                  setDirty(true);
+                  setSaved(false);
+                  setError('');
+                  setFieldErrors({});
+                }}
+              />
+            </fieldset>
+          )}
+        </div>
+        <footer
+          className={`flex items-center gap-3 ${onSaved ? 'justify-between' : 'sticky bottom-0 justify-end rounded-xl border bg-white p-3'}`}
         >
-          {onSaved ? 'Back' : 'Cancel'}
-        </Button>
-        <Button type="submit" isLoading={saving} disabled={!draft || (!dirty && !onSaved)}>
-          {onSaved ? (part === 'address' ? 'Continue' : 'Save and continue') : 'Save changes'}
-        </Button>
-      </footer>
-    </form>
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={saving || (!!onSaved && !onBack)}
+            onClick={onBack ?? (() => navigate(-1))}
+          >
+            {onSaved ? 'Back' : 'Cancel'}
+          </Button>
+          <Button type="submit" isLoading={saving} disabled={!draft || (!dirty && !onSaved)}>
+            {onSaved ? (part === 'address' ? 'Continue' : 'Save and continue') : 'Save changes'}
+          </Button>
+        </footer>
+      </form>
+      {afterForm}
+    </div>
+  );
+}
+
+function ProfileTabEditor(props: EditorProps) {
+  const [overview, setOverview] = useState<ProfileOverview | null>(null);
+  const load = useCallback(async () => {
+    const raw = await solicitorGet('profile');
+    setOverview(profileOverview(raw));
+    return profileDraft(raw);
+  }, []);
+
+  return (
+    <EditorForm
+      key="profile"
+      {...props}
+      load={props.onSaved ? loadProfile : load}
+      body={profileBody}
+      FieldsComponent={ProfileFields}
+      afterHeader={!props.onSaved && overview ? <ProfileHeroCard data={overview} /> : undefined}
+      afterForm={!props.onSaved && overview ? <ProfileExtendedSections data={overview} /> : undefined}
+      summary={(p) => [
+        {
+          title: 'Basic information',
+          detail: [p.name, p.firm_name, p.job_title, p.sra_number, p.bio].filter(Boolean).join('\n'),
+        },
+      ]}
+    />
   );
 }
 
 export function SolicitorEditor(props: EditorProps) {
   switch (props.tab) {
     case 'profile':
-      return (
-        <EditorForm
-          key="profile"
-          {...props}
-          load={loadProfile}
-          body={profileBody}
-          FieldsComponent={ProfileFields}
-          summary={(p) => [
-            {
-              title: 'Basic information',
-              detail: [p.name, p.firm_name, p.job_title, p.sra_number, p.bio].filter(Boolean).join('\n'),
-            },
-          ]}
-        />
-      );
+      return <ProfileTabEditor {...props} />;
     case 'services':
       return (
         <EditorForm

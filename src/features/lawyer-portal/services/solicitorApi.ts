@@ -13,15 +13,23 @@ function check<T>(result: Envelope<T>) {
   if (!result.success) throw new Error(apiErrorMessage(result));
 }
 
-export async function solicitorGet<T>(
+export async function solicitorGetEnvelope<T extends Envelope<unknown>>(
   tab: string,
   params?: Record<string, string | number>
 ): Promise<T> {
-  const { data } = await apiClient.get<Envelope<T>>(`${ENDPOINTS.SOLICITOR_PORTAL}/${tab}`, {
+  const { data } = await apiClient.get<T>(`${ENDPOINTS.SOLICITOR_PORTAL}/${tab}`, {
     params,
     withCredentials: false,
   });
   check(data);
+  return data;
+}
+
+export async function solicitorGet<T>(
+  tab: string,
+  params?: Record<string, string | number>
+): Promise<T> {
+  const data = await solicitorGetEnvelope<Envelope<T>>(tab, params);
   if (data.data == null) throw new Error('The solicitor service returned no data.');
   return data.data;
 }

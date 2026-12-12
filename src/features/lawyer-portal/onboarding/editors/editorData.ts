@@ -21,6 +21,168 @@ const names = (v: unknown) =>
     .filter(Boolean);
 const idOf = (v: unknown) => Number(record(v).practice_area_id ?? record(v).id ?? v);
 const validId = (n: number) => Number.isSafeInteger(n) && n > 0;
+const num = (v: unknown): number | null => {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) return Number(v);
+  return null;
+};
+const specialismNames = (v: unknown): string[] =>
+  Array.isArray(v)
+    ? names(v)
+    : v && typeof v === 'object'
+      ? [...new Set(Object.values(v as Data).flatMap(names))]
+      : [];
+
+export interface ProfileFeeItem {
+  id: string;
+  practiceArea: string;
+  feeType: string;
+  description: string;
+  price: string;
+  vatType: string;
+  notes: string;
+}
+
+export interface ProfileReviewItem {
+  id: string;
+  author: string;
+  rating: number | null;
+  text: string;
+  date: string;
+}
+
+export interface ProfileOverview {
+  id: string;
+  name: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  public_email: string;
+  phone: string;
+  avatar: string;
+  role: string;
+  job_title: string;
+  sra_number: string;
+  bio: string;
+  experience_years: number | null;
+  languages: string;
+  firm_name: string;
+  firm_sra_number: string;
+  office_address: string;
+  address_line2: string;
+  city: string;
+  postcode: string;
+  country: string;
+  service_area: string;
+  website: string;
+  practice_areas: string[];
+  specialisms: string[];
+  hourly_rate: string;
+  consultation_fee: string;
+  offers_free_consultation: boolean;
+  fee_description: string;
+  fees: ProfileFeeItem[];
+  google_place_id: string;
+  google_rating: number | null;
+  google_reviews_count: number;
+  google_sync_status: string;
+  show_google_rating: boolean;
+  google_last_synced_at: string;
+  reviews: ProfileReviewItem[];
+  id_document_path: string;
+  practising_certificate_path: string;
+  insurance_certificate_path: string;
+  onboarding_step: number | null;
+  application_status: string;
+  listing_status: string;
+  listing_visibility: string;
+  is_verified: boolean;
+  is_published: boolean;
+  profile_views: number;
+  compare_adds: number;
+  submitted_at: string;
+  approved_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export function profileOverview(raw: unknown): ProfileOverview {
+  const p = record(record(raw).profile ?? raw);
+  return {
+    id: text(p.id),
+    name: text(p.name ?? p.full_name),
+    first_name: text(p.first_name),
+    last_name: text(p.last_name),
+    email: text(p.email),
+    public_email: text(p.public_email),
+    phone: text(p.phone),
+    avatar: text(p.avatar_url ?? p.avatar),
+    role: text(p.role),
+    job_title: text(p.job_title),
+    sra_number: text(p.sra_number),
+    bio: text(p.bio),
+    experience_years: num(p.experience_years),
+    languages: Array.isArray(p.languages) ? names(p.languages).join(', ') : text(p.languages),
+    firm_name: text(p.firm_name),
+    firm_sra_number: text(p.firm_sra_number),
+    office_address: text(p.office_address),
+    address_line2: text(p.address_line2),
+    city: text(p.city),
+    postcode: text(p.postcode),
+    country: text(p.country),
+    service_area: text(p.service_area),
+    website: text(p.website),
+    practice_areas: names(p.practice_areas),
+    specialisms: specialismNames(p.specialisms),
+    hourly_rate: text(p.hourly_rate),
+    consultation_fee: text(p.consultation_fee),
+    offers_free_consultation: p.offers_free_consultation === true,
+    fee_description: text(p.fee_description),
+    fees: list(p.fees).map((item, idx) => {
+      const f = record(item);
+      return {
+        id: text(f.id) || String(idx),
+        practiceArea: text(f.practice_area_name ?? record(f.practice_area).name),
+        feeType: text(f.fee_type),
+        description: text(f.service_description ?? f.description),
+        price: text(f.price),
+        vatType: text(f.vat_type),
+        notes: text(f.fee_notes),
+      };
+    }),
+    google_place_id: text(p.google_place_id),
+    google_rating: num(p.google_rating),
+    google_reviews_count: num(p.google_reviews_count) ?? 0,
+    google_sync_status: text(p.google_sync_status),
+    show_google_rating: typeof p.show_google_rating === 'boolean' ? p.show_google_rating : true,
+    google_last_synced_at: text(p.google_last_synced_at),
+    reviews: list(p.reviews).map((item, idx) => {
+      const r = record(item);
+      return {
+        id: text(r.id) || String(idx),
+        author: text(r.author_name ?? r.author) || 'Google Reviewer',
+        rating: num(r.rating),
+        text: text(r.text ?? r.comment),
+        date: text(r.relative_time_description ?? r.created_at ?? r.time),
+      };
+    }),
+    id_document_path: text(p.id_document_path),
+    practising_certificate_path: text(p.practising_certificate_path),
+    insurance_certificate_path: text(p.insurance_certificate_path),
+    onboarding_step: num(p.onboarding_step),
+    application_status: text(p.application_status),
+    listing_status: text(p.listing_status),
+    listing_visibility: text(p.listing_visibility),
+    is_verified: p.is_verified === true,
+    is_published: p.is_published === true,
+    profile_views: num(p.profile_views) ?? 0,
+    compare_adds: num(p.compare_adds) ?? 0,
+    submitted_at: text(p.submitted_at),
+    approved_at: text(p.approved_at),
+    created_at: text(p.created_at),
+    updated_at: text(p.updated_at),
+  };
+}
 
 export function profileDraft(raw: unknown) {
   const p = record(record(raw).profile ?? raw);

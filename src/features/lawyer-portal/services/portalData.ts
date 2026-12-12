@@ -283,3 +283,66 @@ export function accountSettingsSummary(value: unknown): AccountSettingsSummary {
       : [],
   };
 }
+
+export interface NotificationItem {
+  id: string | number | null;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  timeAgo: string;
+  createdAt: string;
+  enquiryId: string;
+  clientName: string;
+  extra: Array<{ key: string; value: string }>;
+}
+
+export interface NotificationsSummary {
+  counts: { all: number; unread: number };
+  items: NotificationItem[];
+}
+
+const KNOWN_NOTIFICATION_DATA_KEYS = new Set([
+  'enquiry_id',
+  'client_name',
+  'title',
+  'message',
+  'body',
+  'type',
+  'time_ago',
+]);
+
+export function notificationsSummary(value: unknown): NotificationsSummary {
+  const root = Array.isArray(value) ? { data: value } : object(value);
+  const rawList = Array.isArray(root.data) ? root.data : list(root, 'notifications').items;
+  const countsObj = nested(root.counts);
+
+  const items: NotificationItem[] = rawList.map((entry) => {
+    const row = object(entry);
+    const d = nested(row.data);
+    const id =
+      typeof row.id === 'number' || (typeof row.id === 'string' && row.id.trim()) ? row.id : null;
+    return {
+      id,
+      type: text(row.type, d.type),
+      title: text(row.title, d.title),
+      message: text(row.message, row.body, d.message, d.body),
+      isRead: row.is_read === true || row.is_read === 1 || row.read === true || !!row.read_at,
+      timeAgo: text(row.time_ago, d.time_ago),
+      createdAt: text(row.created_at),
+      enquiryId: text(d.enquiry_id),
+      clientName: text(d.client_name),
+      extra: Object.entries(d)
+        .filter(([k, v]) => !KNOWN_NOTIFICATION_DATA_KEYS.has(k) && text(v))
+        .map(([key, v]) => ({ key, value: text(v) })),
+    };
+  });
+
+  return {
+    counts: {
+      all: numberOrNull(countsObj.all) ?? items.length,
+      unread: numberOrNull(countsObj.unread) ?? items.filter((item) => !item.isRead).length,
+    },
+    items,
+  };
+}

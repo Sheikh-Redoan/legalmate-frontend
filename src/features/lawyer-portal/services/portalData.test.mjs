@@ -6,6 +6,7 @@ import {
   enquiryRow,
   list,
   mergeReviewsRefresh,
+  notificationsSummary,
   reviewsSummary,
 } from './portalData.ts';
 
@@ -188,5 +189,45 @@ test('accountSettingsSummary parses /api/solicitor/account-settings including is
         lastActive: 'Active now',
       },
     ],
+  });
+});
+
+test('notificationsSummary parses counts, type, time_ago, and nested data from /api/solicitor/notifications envelope', () => {
+  const summary = notificationsSummary({
+    success: true,
+    counts: {
+      all: 1,
+      unread: 1,
+    },
+    data: [
+      {
+        id: 2,
+        type: 'enquiry',
+        title: 'New enquiry received',
+        message: 'Alice Walker - Enquiry regarding Family Law',
+        is_read: false,
+        data: {
+          enquiry_id: 2,
+          client_name: 'Alice Walker',
+          practice_area: 'Family Law',
+        },
+        time_ago: '23 hours ago',
+      },
+    ],
+  });
+
+  assert.deepEqual(summary.counts, { all: 1, unread: 1 });
+  assert.equal(summary.items.length, 1);
+  assert.deepEqual(summary.items[0], {
+    id: 2,
+    type: 'enquiry',
+    title: 'New enquiry received',
+    message: 'Alice Walker - Enquiry regarding Family Law',
+    isRead: false,
+    timeAgo: '23 hours ago',
+    createdAt: '',
+    enquiryId: '2',
+    clientName: 'Alice Walker',
+    extra: [{ key: 'practice_area', value: 'Family Law' }],
   });
 });
