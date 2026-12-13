@@ -63,7 +63,7 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* Hero Section with Bannerbg.png and ambient glow */}
-      <section className="relative overflow-hidden bg-stone-950 text-white min-h-[720px] lg:min-h-[770px] flex flex-col justify-between pt-6 pb-12 lg:pb-16 px-4 sm:px-6 lg:px-10">
+      <section className="relative bg-stone-950 text-white min-h-[720px] lg:min-h-[770px] flex flex-col justify-between pt-6 pb-12 lg:pb-16 px-4 sm:px-6 lg:px-10">
         {/* Full-width High-Res Bannerbg */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat pointer-events-none opacity-90"
@@ -71,9 +71,11 @@ export const HomePage: React.FC = () => {
         />
 
         {/* Ambient atmospheric lighting and glows */}
-        <div className="absolute w-[800px] h-[500px] -top-32 left-1/4 bg-[#020DA8]/35 rounded-full blur-[140px] pointer-events-none animate-pulse-aura" />
-        <div className="absolute w-[600px] h-[400px] bottom-10 right-10 bg-[#020DA8]/25 rounded-full blur-[120px] pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-b from-stone-950/40 via-transparent to-stone-950/80 pointer-events-none" />
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute w-[800px] h-[500px] -top-32 left-1/4 bg-[#020DA8]/35 rounded-full blur-[140px] pointer-events-none animate-pulse-aura" />
+          <div className="absolute w-[600px] h-[400px] bottom-10 right-10 bg-[#020DA8]/25 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-b from-stone-950/40 via-transparent to-stone-950/80 pointer-events-none" />
+        </div>
 
         <div className="relative z-10 max-w-7xl mx-auto w-full flex flex-col justify-between h-full gap-8 lg:gap-12 my-auto">
           {/* Main Top Two-Column Content: Left copy & Right card */}

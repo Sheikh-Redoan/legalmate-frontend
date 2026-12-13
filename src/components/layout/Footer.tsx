@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useHomepageData } from '../../features/public/hooks/useHomepageData';
+import { appConfig } from '../../config/app.config';
 
 export const Footer: React.FC = () => {
   const { data } = useHomepageData();
@@ -19,10 +20,10 @@ export const Footer: React.FC = () => {
             <p className="text-slate-400 text-sm font-normal font-['Source_Sans_3',sans-serif] leading-6 pt-3">
               Legal Mate helps people across the UK find, compare and contact solicitors by expertise, fees, location and client reviews.
             </p>
-            {(footerData?.address || footerData?.support_email || footerData?.support_phone) && (
               <div className="pt-3 space-y-1 text-xs text-slate-400 font-['Source_Sans_3',sans-serif]">
-                {footerData.address && <p>{footerData.address}</p>}
-                {footerData.support_email && (
+                <p>{appConfig.legalName}</p>
+                <p>{appConfig.address}</p>
+                {footerData?.support_email && (
                   <p>
                     <a
                       href={`mailto:${footerData.support_email}`}
@@ -32,18 +33,7 @@ export const Footer: React.FC = () => {
                     </a>
                   </p>
                 )}
-                {footerData.support_phone && (
-                  <p>
-                    <a
-                      href={`tel:${footerData.support_phone.replace(/\s+/g, '')}`}
-                      className="hover:text-white transition-colors"
-                    >
-                      {footerData.support_phone}
-                    </a>
-                  </p>
-                )}
               </div>
-            )}
           </div>
 
           {/* Column 2: For clients */}
@@ -60,6 +50,7 @@ export const Footer: React.FC = () => {
                   Find a Solicitor
                 </Link>
               </li>
+              <li><Link className="text-sm hover:text-white" to="/faqs">Frequently asked questions</Link></li>
               <li>
                 <Link
                   to="/practice-areas"

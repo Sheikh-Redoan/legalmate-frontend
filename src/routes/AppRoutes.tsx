@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from '../components/layout/AppLayout';
 import {
   SolicitorGuard,
@@ -13,6 +13,7 @@ import { SolicitorListingPage } from '../features/solicitors/pages/SolicitorList
 import { SolicitorDetailPage } from '../features/solicitors/pages/SolicitorDetailPage';
 import { ComparePage } from '../features/compare/pages/ComparePage';
 import { StaticPage } from '../features/public/pages/StaticPages';
+import { PublicContentPage } from '../features/public/pages/PublicContentPage';
 
 // Auth pages
 import { ClientLoginPage } from '../features/auth/pages/ClientLoginPage';
@@ -45,6 +46,11 @@ import { EnquiryDetailPage } from '../features/lawyer-portal/enquiries/pages/Enq
 import { NotificationsPage } from '../features/lawyer-portal/profile-management/pages/NotificationsPage';
 import { AccountSettingsPage } from '../features/lawyer-portal/profile-management/pages/AccountSettingsPage';
 
+function DirectoryRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/solicitors', search }} replace />;
+}
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -54,14 +60,15 @@ export default function AppRoutes() {
         <Route path="/practice-areas" element={<PracticeAreasPage />} />
         <Route path="/for-solicitors" element={<ForSolicitorsPage />} />
         <Route path="/solicitors" element={<SolicitorListingPage />} />
-        <Route path="/find-solicitor" element={<Navigate to="/solicitors" replace />} />
+        <Route path="/find-solicitor" element={<DirectoryRedirect />} />
         <Route path="/solicitors/:id" element={<SolicitorDetailPage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/my-account" element={<MyAccountPage />} />
-        <Route path="/privacy-policy" element={<StaticPage type="privacy" />} />
-        <Route path="/terms-conditions" element={<StaticPage type="terms" />} />
+        <Route path="/privacy-policy" element={<PublicContentPage slug="privacy" />} />
+        <Route path="/terms-conditions" element={<PublicContentPage slug="terms" />} />
         <Route path="/accessibility" element={<StaticPage type="accessibility" />} />
-        <Route path="/about" element={<ForSolicitorsPage />} />
+        <Route path="/about" element={<PublicContentPage slug="about" />} />
+        <Route path="/faqs" element={<PublicContentPage slug="faqs" />} />
         <Route path="/contact" element={<ForSolicitorsPage />} />
       </Route>
 

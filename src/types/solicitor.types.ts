@@ -6,8 +6,8 @@ export interface LocationInfo {
   city: string;
   county?: string;
   postcode: string;
-  latitude: number;
-  longitude: number;
+  latitude?: number;
+  longitude?: number;
   distanceMiles?: number;
 }
 
@@ -126,6 +126,7 @@ export interface Solicitor {
 export type PriceRangeBracket = 'under_150' | '150_250' | '250_350' | 'over_350';
 
 export type SolicitorSortBy =
+  | 'nearest'
   | 'best_match'
   | 'rating_desc'
   | 'price_asc'
@@ -136,6 +137,8 @@ export interface SolicitorFilterParams {
   query?: string;
   practiceArea?: string;
   location?: string;
+  lat?: number;
+  lng?: number;
   distanceMiles?: number;
   feeType?: 'fixed_fee' | 'hourly_rate' | 'free_consultation' | string;
   priceRange?: PriceRangeBracket;

@@ -1,6 +1,7 @@
-import { PriceRangeBracket, SolicitorFilterParams, SolicitorSortBy } from '../types/solicitor.types';
+import type { PriceRangeBracket, SolicitorFilterParams, SolicitorSortBy } from '../types/solicitor.types';
 
 const VALID_SORT_VALUES: SolicitorSortBy[] = [
+  'nearest',
   'best_match',
   'rating_desc',
   'price_asc',
@@ -21,7 +22,11 @@ export function filterParamsToSearchParams(params: SolicitorFilterParams): URLSe
   if (params.query) searchParams.set('q', params.query);
   if (params.practiceArea) searchParams.set('practice_areas', params.practiceArea);
   if (params.location) searchParams.set('location', params.location);
-  if (params.distanceMiles) searchParams.set('distance', params.distanceMiles.toString());
+  if (params.lat != null && params.lng != null) {
+    searchParams.set('lat', String(params.lat));
+    searchParams.set('lng', String(params.lng));
+  }
+  if (params.distanceMiles) searchParams.set('radius', String(params.distanceMiles));
   if (params.feeType) searchParams.set('fee_structure', params.feeType);
   if (params.priceRange) searchParams.set('price_range', params.priceRange);
   if (params.maxHourlyRate) searchParams.set('maxRate', params.maxHourlyRate.toString());
@@ -33,7 +38,7 @@ export function filterParamsToSearchParams(params: SolicitorFilterParams): URLSe
   if (params.languages && params.languages.length > 0) {
     searchParams.set('lang', params.languages.join(','));
   }
-  if (params.sortBy && params.sortBy !== 'best_match') {
+  if (params.sortBy && (params.sortBy !== 'best_match' || params.location || params.lat != null)) {
     searchParams.set('sort_by', params.sortBy);
   }
   if (params.page && params.page > 1) searchParams.set('page', params.page.toString());
@@ -43,8 +48,15 @@ export function filterParamsToSearchParams(params: SolicitorFilterParams): URLSe
 
 export function searchParamsToFilterParams(searchParams: URLSearchParams): SolicitorFilterParams {
   const languages = searchParams.get('lang')?.split(',').filter(Boolean);
-  const rawSort = (searchParams.get('sort_by') || searchParams.get('sort') || 'best_match') as SolicitorSortBy;
-  const sortBy: SolicitorSortBy = VALID_SORT_VALUES.includes(rawSort) ? rawSort : 'best_match';
+  const lat = Number(searchParams.get('lat')?.trim() || NaN);
+  const lng = Number(searchParams.get('lng')?.trim() || NaN);
+  const coordinates = Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+  const location = searchParams.get('location')?.trim() || undefined;
+  const scoped = Boolean(location || coordinates);
+  const radius = Number(searchParams.get('radius') || searchParams.get('distance'));
+  const rawSort = (searchParams.get('sort_by') || searchParams.get('sort')) as SolicitorSortBy;
+  const sortBy = VALID_SORT_VALUES.includes(rawSort) && (scoped || rawSort !== 'nearest')
+    ? rawSort : scoped ? 'nearest' : 'best_match';
 
   const rawPriceRange = searchParams.get('price_range') as PriceRangeBracket | null;
   const priceRange = rawPriceRange && VALID_PRICE_RANGES.includes(rawPriceRange) ? rawPriceRange : undefined;
@@ -57,8 +69,9 @@ export function searchParamsToFilterParams(searchParams: URLSearchParams): Solic
   return {
     query: searchParams.get('q') || undefined,
     practiceArea: rawPractice || undefined,
-    location: searchParams.get('location') || undefined,
-    distanceMiles: searchParams.get('distance') ? Number(searchParams.get('distance')) : undefined,
+    location,
+    ...coordinates,
+    distanceMiles: scoped ? (radius >= 1 && radius <= 200 ? radius : 25) : undefined,
     feeType: rawFeeType || undefined,
     priceRange,
     maxHourlyRate: searchParams.get('maxRate') ? Number(searchParams.get('maxRate')) : undefined,

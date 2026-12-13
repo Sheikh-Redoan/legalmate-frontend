@@ -12,6 +12,8 @@ export const ENDPOINTS = {
   // Public / Search
   PUBLIC: {
     HOMEPAGE: '/api/homepage/data',
+    LOCATION_OPTIONS: '/api/locations/autocomplete',
+    PAGE: (slug: string) => `/api/pages/${slug}`,
     SOLICITORS: '/api/solicitors',
     SOLICITORS_COMPARE: '/api/solicitors/compare',
     SOLICITOR_BY_SLUG: (slug: string | number) => `/api/solicitors/${slug}`,

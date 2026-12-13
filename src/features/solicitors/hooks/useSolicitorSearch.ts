@@ -7,6 +7,5 @@ export function useSolicitorSearch(params?: SolicitorFilterParams) {
   return useQuery({
     queryKey: queryKeys.solicitors.list(params),
     queryFn: () => solicitorApi.searchSolicitors(params),
-    placeholderData: (previousData) => previousData,
   });
 }

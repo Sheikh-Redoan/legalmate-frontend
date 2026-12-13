@@ -16,7 +16,15 @@ To verify, open `/solicitor/login` directly and refresh: both requests should re
 
 ## Client accounts
 
-Set `VITE_API_BASE_URL` to the backend origin (default: `https://legalmate.jammersguild.com`). `/register` posts to `/api/register` with role `user`; `/verify` uses `/api/verify-email` and `/api/resend-otp`. After verification, `/login` exchanges email and password for a bearer token and opens `/my-account`.
+Set `VITE_API_BASE_URL` to the backend origin (default: `https://admin.legalmate.uk`). `/register` posts to `/api/register` with role `user`; `/verify` uses `/api/verify-email` and `/api/resend-otp`. After verification, `/login` exchanges email and password for a bearer token and opens `/my-account`.
+
+## Public directory and editorial pages
+
+Both directory search forms use `GET /api/locations/autocomplete` after two characters and a 300 ms pause. Selecting a suggestion preserves its coordinates in the results URL; submitting free text lets the backend resolve the place or postcode. Geographic searches request `GET /api/solicitors` with `radius` in miles (default 25) and default to `sort_by=nearest`. Nation-wide searches do not require distances. A radius search cannot verify rows with missing distances: the page explains omissions and keeps backend pagination available.
+
+Before release, the backend operator should apply the location migrations and run `php artisan solicitors:geocode`. Verify that a query near East Ham returns numeric `distance_miles` within the requested radius and that autocomplete distinguishes the London borough of Newham.
+
+About, Privacy, Terms and FAQs read `/api/pages/{about,privacy,terms,faqs}`. Homepage sections and the footer reuse `/api/homepage/data`. The approved registered office is configured locally and no phone is published because the homepage payload currently contains obsolete contact details. Correct the CMS address and clear `support_phone` before handing those fields back to CMS control.
 
 Basic information uses the authenticated user returned by login. Profile edits use the existing `PUT /client/profile` contract; the other tabs use `GET /client/account`. Failed requests do not display example records or report successful edits. Saved-list removal and appointment cancellation remain unavailable until their mutation contracts are confirmed.
 

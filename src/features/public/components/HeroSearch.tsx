@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, ArrowRight, ChevronDown, Check } from 'lucide-react';
 import { PRACTICE_AREA_LIST } from '../../../config/constants';
 import { HomepagePracticeArea } from '../../../types/homepage.types';
+import { LocationInput, type SearchOrigin } from '../../solicitors/components/LocationInput';
+import { filterParamsToSearchParams } from '../../../utils/urlParams';
 
 interface HeroSearchProps {
   initialPractice?: string;
@@ -23,7 +25,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   searchBtnText = 'Find my solicitor',
 }) => {
   const [practice, setPractice] = useState(initialPractice);
-  const [location, setLocation] = useState(initialLocation);
+  const [origin, setOrigin] = useState<SearchOrigin>({ location: initialLocation });
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -55,9 +57,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
   const handleSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const params = new URLSearchParams();
+    const params = filterParamsToSearchParams(origin);
     if (practice) params.set('practice_areas', practice);
-    if (location.trim()) params.set('location', location.trim());
     navigate(`/solicitors?${params.toString()}`);
   };
 
@@ -70,14 +71,13 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     const matchedPractice = practiceOptions.find((pa) =>
       pa.name.toLowerCase().includes(tag.toLowerCase())
     );
-    const params = new URLSearchParams();
+    const params = filterParamsToSearchParams(origin);
     if (matchedPractice) {
       setPractice(matchedPractice.slug);
       params.set('practice_areas', matchedPractice.slug);
     } else {
       params.set('q', tag);
     }
-    if (location.trim()) params.set('location', location.trim());
     navigate(`/solicitors?${params.toString()}`);
   };
 
@@ -155,14 +155,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           </label>
           <div className="pt-1 flex items-center gap-2.5">
             <MapPin className="w-4 h-4 text-[#020DA8] shrink-0" />
-            <input
-              id="hero-location-input"
-              type="text"
-              placeholder="Town, city or postcode"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full bg-transparent text-sm sm:text-base font-semibold font-['Source_Sans_3',sans-serif] text-slate-900 placeholder:text-slate-500 placeholder:font-medium focus:outline-none"
-            />
+            <LocationInput id="hero-location-input" value={origin} onChange={setOrigin} />
           </div>
         </div>
 

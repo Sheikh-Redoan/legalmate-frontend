@@ -30,9 +30,9 @@ export const COMMON_LANGUAGES = [
 ];
 
 export const DISTANCE_OPTIONS = [
+  { label: 'Within 1 mile', value: 1 },
   { label: 'Within 5 miles', value: 5 },
   { label: 'Within 10 miles', value: 10 },
   { label: 'Within 25 miles', value: 25 },
   { label: 'Within 50 miles', value: 50 },
-  { label: 'Nationwide / Remote', value: 999 },
 ];

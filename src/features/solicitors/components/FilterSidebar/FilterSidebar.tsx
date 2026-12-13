@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronUp, ChevronDown, Check, X } from 'lucide-react';
-import { useFilterStore } from '../../../../stores/useFilterStore';
+import { useDirectoryFilters } from '../../hooks/useDirectoryFilters';
+import { DISTANCE_OPTIONS } from '../../../../config/constants';
 import { useHomepageData } from '../../../public/hooks/useHomepageData';
 import { PriceRangeBracket } from '../../../../types/solicitor.types';
 
@@ -21,7 +22,7 @@ const DEFAULT_PRACTICE_AREAS = [
 ];
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({ onCloseMobile, className }) => {
-  const { filters, setFilter, resetFilters } = useFilterStore();
+  const { filters, setFilter, resetFilters } = useDirectoryFilters();
   const { data: homepageData } = useHomepageData();
 
   // Collapsible sections state
@@ -101,6 +102,12 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({ onCloseMobile, cla
       </div>
 
       {/* Section 1: Practice Area */}
+      {filters.distanceMiles !== undefined && <label className="w-full py-4 text-sm font-semibold text-sky-950">Search radius
+        <select className="mt-2 w-full rounded-lg border p-2" value={filters.distanceMiles} onChange={e => setFilter('distanceMiles', Number(e.target.value))}>
+          {!DISTANCE_OPTIONS.some(d => d.value === filters.distanceMiles) && <option value={filters.distanceMiles}>Within {filters.distanceMiles} miles</option>}
+          {DISTANCE_OPTIONS.map(d => <option key={d.value} value={d.value}>{d.label}</option>)}
+        </select>
+      </label>}
       <div className="w-full py-5 border-b border-slate-200 flex flex-col">
         <button
           type="button"

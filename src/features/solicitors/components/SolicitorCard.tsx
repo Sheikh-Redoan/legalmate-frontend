@@ -1,4 +1,5 @@
 import React from 'react';
+import { distanceLabel } from '../../../utils/searchDistance';
 import { Link } from 'react-router-dom';
 import { MapPin, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { Solicitor } from '../../../types/solicitor.types';
@@ -190,6 +191,7 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
                 <span>{locationDisplay}</span>
               </div>
             )}
+            {solicitor.location.distanceMiles != null && <span className="text-sm font-medium text-slate-600">{distanceLabel(solicitor.location.distanceMiles)}</span>}
           </div>
 
           {/* Practice Specialism Badges */}

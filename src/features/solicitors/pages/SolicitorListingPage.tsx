@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Search,
   MapPin,
@@ -12,8 +12,8 @@ import {
 } from 'lucide-react';
 import { useSolicitorSearch } from '../hooks/useSolicitorSearch';
 import { useHomepageData } from '../../public/hooks/useHomepageData';
-import { useFilterStore } from '../../../stores/useFilterStore';
-import { searchParamsToFilterParams, filterParamsToSearchParams } from '../../../utils/urlParams';
+import { useDirectoryFilters } from '../hooks/useDirectoryFilters';
+import { LocationInput, type SearchOrigin } from '../components/LocationInput';
 import { FilterSidebar } from '../components/FilterSidebar/FilterSidebar';
 import { SolicitorCard } from '../components/SolicitorCard';
 import { SolicitorSortSelect } from '../components/SolicitorSortSelect';
@@ -34,8 +34,7 @@ const DEFAULT_PRACTICE_OPTIONS = [
 ];
 
 export const SolicitorListingPage: React.FC = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { filters, setFilters, resetFilters } = useFilterStore();
+  const { filters, setFilters, resetFilters: clearFilters } = useDirectoryFilters();
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const navigate = useNavigate();
   const { data: homepageData } = useHomepageData();
@@ -47,25 +46,20 @@ export const SolicitorListingPage: React.FC = () => {
 
   // Search input state
   const [queryInput, setQueryInput] = useState<string>(filters.query || '');
-  const [practiceInput, setPracticeInput] = useState<string>(filters.practiceArea || '');
-  const [locationInput, setLocationInput] = useState<string>(filters.location || '');
+  const practiceInput = filters.practiceArea || '';
+  const appliedOrigin = { location: filters.location || '', lat: filters.lat, lng: filters.lng };
+  const [origin, setOrigin] = useState<SearchOrigin>(appliedOrigin);
+  const appliedKey = JSON.stringify([appliedOrigin, filters.query]);
+  const [previousKey, setPreviousKey] = useState(appliedKey);
+  if (previousKey !== appliedKey) {
+    setPreviousKey(appliedKey);
+    setQueryInput(filters.query || '');
+    setOrigin(appliedOrigin);
+  }
+  const resetFilters = () => { setOrigin({ location: '' }); setQueryInput(''); clearFilters(); };
   const [isPracticeDropdownOpen, setIsPracticeDropdownOpen] = useState(false);
   const practiceDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Sync initial URL params to Zustand store
-  useEffect(() => {
-    const parsed = searchParamsToFilterParams(searchParams);
-    setFilters(parsed);
-  }, []);
-
-  // Sync filters back to URL query params
-  useEffect(() => {
-    const params = filterParamsToSearchParams(filters);
-    setSearchParams(params, { replace: true });
-    setQueryInput(filters.query || '');
-    setPracticeInput(filters.practiceArea || '');
-    setLocationInput(filters.location || '');
-  }, [filters]);
 
   // Click outside to close practice dropdown
   useEffect(() => {
@@ -99,13 +93,15 @@ export const SolicitorListingPage: React.FC = () => {
     setFilters({
       query: queryInput.trim() || undefined,
       practiceArea: practiceInput || undefined,
-      location: locationInput.trim() || undefined,
+      location: origin.location.trim() || undefined,
+      lat: origin.lat, lng: origin.lng,
+      sortBy: appliedOrigin.location === origin.location.trim() && appliedOrigin.lat === origin.lat && appliedOrigin.lng === origin.lng
+        ? filters.sortBy : undefined,
       page: 1,
     });
   };
 
   const handleSelectPractice = (slug: string) => {
-    setPracticeInput(slug);
     setIsPracticeDropdownOpen(false);
     setFilters({
       practiceArea: slug || undefined,
@@ -114,7 +110,6 @@ export const SolicitorListingPage: React.FC = () => {
   };
 
   const handleClearPractice = () => {
-    setPracticeInput('');
     setIsPracticeDropdownOpen(false);
     setFilters({
       practiceArea: undefined,
@@ -281,14 +276,7 @@ export const SolicitorListingPage: React.FC = () => {
                 </label>
                 <div className="pt-1 flex items-center gap-2.5">
                   <MapPin className="w-4 h-4 text-[#020DA8] shrink-0" />
-                  <input
-                    id="listing-location-input"
-                    type="text"
-                    placeholder="Town, city or postcode"
-                    value={locationInput}
-                    onChange={(e) => setLocationInput(e.target.value)}
-                    className="w-full bg-transparent text-base font-semibold font-['Source_Sans_3',sans-serif] text-slate-900 placeholder:text-gray-500 placeholder:font-normal focus:outline-none"
-                  />
+                  <LocationInput id="listing-location-input" value={origin} onChange={setOrigin} />
                 </div>
               </div>
 
@@ -322,6 +310,7 @@ export const SolicitorListingPage: React.FC = () => {
               </button>
 
               <SolicitorSortSelect
+                scoped={filters.distanceMiles !== undefined}
                 value={filters.sortBy || 'best_match'}
                 onChange={(val) => setFilters({ sortBy: val, page: 1 })}
               />
@@ -332,7 +321,7 @@ export const SolicitorListingPage: React.FC = () => {
               {/* Desktop Results Count & Sort Header */}
               <div className="hidden lg:flex items-center justify-between pb-4">
                 <p className="text-sm text-slate-600 font-['Source_Sans_3',sans-serif]">
-                  {!isLoading && (
+                  {!isLoading && !isError && !data?.unverifiedCount && (
                     <>
                       Showing <span className="font-semibold text-slate-900">{solicitors.length}</span> of{' '}
                       <span className="font-semibold text-slate-900">{total}</span>{' '}
@@ -341,6 +330,7 @@ export const SolicitorListingPage: React.FC = () => {
                   )}
                 </p>
                 <SolicitorSortSelect
+                  scoped={filters.distanceMiles !== undefined}
                   value={filters.sortBy || 'best_match'}
                   onChange={(val) => setFilters({ sortBy: val, page: 1 })}
                 />
@@ -389,6 +379,7 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Results List */}
+              {!!data?.unverifiedCount && <p role="status" className="py-4 text-sm text-slate-600">Some offices on this page could not be verified within {filters.distanceMiles} miles and are not shown. Try another place or postcode.</p>}
               {!isLoading && !isError && solicitors.length > 0 && (
                 <div className="space-y-4">
                   {solicitors.map((solicitor) => (
@@ -402,7 +393,7 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Empty State */}
-              {!isLoading && !isError && solicitors.length === 0 && (
+              {!isLoading && !isError && !data?.unverifiedCount && solicitors.length === 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center my-4">
                   <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
                     <Scale className="w-7 h-7" />

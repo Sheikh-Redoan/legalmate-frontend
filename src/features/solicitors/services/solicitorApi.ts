@@ -1,4 +1,5 @@
 import { apiClient } from '../../../api/axiosClient';
+import { withinRadius } from '../../../utils/searchDistance';
 import { ENDPOINTS } from '../../../api/endpoints';
 import { Solicitor, SolicitorFilterParams } from '../../../types/solicitor.types';
 
@@ -656,6 +657,7 @@ export const MOCK_SOLICITORS: Solicitor[] = [
 ];
 
 export interface SolicitorSearchResult {
+  unverifiedCount: number;
   items: Solicitor[];
   total: number;
   currentPage: number;
@@ -670,6 +672,9 @@ interface ApiPracticeAreaRef {
 }
 
 interface ApiSolicitorListItem {
+  distance_miles?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
   id: number;
   name: string;
   firm_name: string;
@@ -834,8 +839,9 @@ const mapListItemToSolicitor = (item: ApiSolicitorListItem): Solicitor => {
       addressLine1: item.location,
       city: item.city,
       postcode: item.postcode,
-      latitude: 0,
-      longitude: 0,
+      latitude: item.latitude ?? undefined,
+      longitude: item.longitude ?? undefined,
+      distanceMiles: item.distance_miles ?? undefined,
     },
     practiceAreas: practiceNames,
     specialisms: practiceNames,
@@ -1011,6 +1017,11 @@ export const solicitorApi = {
 
     if (params?.query) queryParams.q = params.query;
     if (params?.location) queryParams.location = params.location;
+    if (params?.lat != null && params.lng != null) {
+      queryParams.lat = params.lat;
+      queryParams.lng = params.lng;
+    }
+    if (params?.distanceMiles != null) queryParams.radius = params.distanceMiles;
     if (params?.practiceArea) queryParams.practice_areas = params.practiceArea;
     if (params?.feeType) queryParams.fee_structure = params.feeType;
     if (params?.freeConsultationOnly) queryParams.free_consultation = 1;
@@ -1030,7 +1041,9 @@ export const solicitorApi = {
       throw new Error('Failed to fetch solicitors');
     }
 
-    const items = (response.data.data || []).map(mapListItemToSolicitor);
+    const rows = response.data.data;
+    const radius = params?.distanceMiles;
+    const items = rows.filter(row => withinRadius(row.distance_miles, radius)).map(mapListItemToSolicitor);
     const meta = response.data.meta || {
       current_page: 1,
       last_page: 1,
@@ -1040,6 +1053,7 @@ export const solicitorApi = {
 
     return {
       items,
+      unverifiedCount: rows.length - items.length,
       total: meta.total,
       currentPage: meta.current_page,
       lastPage: meta.last_page,

@@ -1,11 +1,10 @@
 export const appConfig = {
   name: 'LegalMate',
-  legalName: 'LegalMate UK Ltd',
+  legalName: 'J A ENTERPRISE (LONDON) LIMITED',
   tagline: 'Find & Compare SRA-Regulated UK Solicitors with Upfront Pricing',
   supportEmail: 'support@legalmate.co.uk',
   solicitorSupportEmail: 'partners@legalmate.co.uk',
-  phone: '0800 123 4567',
-  address: '100 Bishopsgate, London, EC2N 4AG',
+  address: 'Office 22479, 182-184 High Street North, East Ham, London E6 2JA',
   sraRegisterUrl: 'https://www.sra.org.uk/consumers/solicitor-register/',
   siteUrl: 'https://legalmate.co.uk',
   social: {
