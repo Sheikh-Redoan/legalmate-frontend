@@ -7,6 +7,6 @@ export function distanceLabel(value: number) {
   return rounded === 1 ? '1.0 mile away' : `${miles.format(value)} away`;
 }
 
-export function withinRadius(distance: number | null | undefined, radius?: number) {
-  return radius === undefined || (typeof distance === 'number' && distance >= 0 && distance <= radius);
+export function includeLocationResult(distance: number | null | undefined, radius?: number) {
+  return radius === undefined || distance == null || (typeof distance === 'number' && distance >= 0 && distance <= radius);
 }

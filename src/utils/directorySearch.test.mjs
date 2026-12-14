@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { filterParamsToSearchParams, searchParamsToFilterParams } from './urlParams.ts';
-import { distanceLabel, withinRadius } from './searchDistance.ts';
+import { distanceLabel, includeLocationResult } from './searchDistance.ts';
 
 const parse = query => searchParamsToFilterParams(new URLSearchParams(query));
 
@@ -21,9 +21,9 @@ test('raw postcodes stay geographically scoped; invalid coordinate pairs never s
   }
 });
 
-test('scoped results require measured distance within the inclusive boundary, not rounded display distance', () => {
-  for (const d of [null, undefined, -1, 1.001, 200]) assert.equal(withinRadius(d, 1), false);
-  for (const d of [0, 0.15, 1]) assert.equal(withinRadius(d, 1), true);
-  assert.equal(withinRadius(null), true);
+test('location matches survive missing measurements; measured distances use the inclusive unrounded boundary', () => {
+  for (const d of [-1, 1.001, 200]) assert.equal(includeLocationResult(d, 1), false);
+  for (const d of [null, undefined, 0, 0.15, 1]) assert.equal(includeLocationResult(d, 1), true);
+  assert.equal(includeLocationResult(null), true);
   assert.deepEqual([0, 0.15, 1, 2].map(distanceLabel), ['0.0 miles away', '0.2 miles away', '1.0 mile away', '2.0 miles away']);
 });

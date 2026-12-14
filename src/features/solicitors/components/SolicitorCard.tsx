@@ -7,6 +7,7 @@ import { useCompareStore } from '../../../stores/useCompareStore';
 
 export interface SolicitorCardProps {
   solicitor: Solicitor;
+  showMissingDistance?: boolean;
   onEnquireClick?: (solicitor: Solicitor) => void;
 }
 
@@ -69,7 +70,7 @@ const RenderStars = ({ rating }: { rating: number }) => {
   );
 };
 
-export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnquireClick }) => {
+export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnquireClick, showMissingDistance }) => {
   const { isSelected, addSolicitor, removeSolicitor } = useCompareStore();
   const selected = isSelected(solicitor.id);
 
@@ -192,6 +193,7 @@ export const SolicitorCard: React.FC<SolicitorCardProps> = ({ solicitor, onEnqui
               </div>
             )}
             {solicitor.location.distanceMiles != null && <span className="text-sm font-medium text-slate-600">{distanceLabel(solicitor.location.distanceMiles)}</span>}
+            {showMissingDistance && solicitor.location.distanceMiles == null && <span className="text-sm text-slate-600">Distance unavailable; radius not verified</span>}
           </div>
 
           {/* Practice Specialism Badges */}

@@ -20,7 +20,7 @@ Set `VITE_API_BASE_URL` to the backend origin (default: `https://admin.legalmate
 
 ## Public directory and editorial pages
 
-Both directory search forms use `GET /api/locations/autocomplete` after two characters and a 300 ms pause. Selecting a suggestion preserves its coordinates in the results URL; submitting free text lets the backend resolve the place or postcode. Geographic searches request `GET /api/solicitors` with `radius` in miles (default 25) and default to `sort_by=nearest`. Nation-wide searches do not require distances. A radius search cannot verify rows with missing distances: the page explains omissions and keeps backend pagination available.
+Both directory search forms use `GET /api/locations/autocomplete` after two characters and a 300 ms pause. Selecting a suggestion preserves its coordinates in the results URL; submitting free text lets the backend resolve the place or postcode. Geographic searches request `GET /api/solicitors` with `radius` in miles (default 25) and default to `sort_by=nearest`. Nation-wide searches do not require distances. For radius searches, location matches returned without a distance remain visible and are labelled as unverified for the radius. Measured distances outside the radius are excluded.
 
 Before release, the backend operator should apply the location migrations and run `php artisan solicitors:geocode`. Verify that a query near East Ham returns numeric `distance_miles` within the requested radius and that autocomplete distinguishes the London borough of Newham.
 

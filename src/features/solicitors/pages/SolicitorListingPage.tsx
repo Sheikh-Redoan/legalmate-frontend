@@ -321,7 +321,7 @@ export const SolicitorListingPage: React.FC = () => {
               {/* Desktop Results Count & Sort Header */}
               <div className="hidden lg:flex items-center justify-between pb-4">
                 <p className="text-sm text-slate-600 font-['Source_Sans_3',sans-serif]">
-                  {!isLoading && !isError && !data?.unverifiedCount && (
+                  {!isLoading && !isError && !data?.omittedCount && (
                     <>
                       Showing <span className="font-semibold text-slate-900">{solicitors.length}</span> of{' '}
                       <span className="font-semibold text-slate-900">{total}</span>{' '}
@@ -379,13 +379,14 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Results List */}
-              {!!data?.unverifiedCount && <p role="status" className="py-4 text-sm text-slate-600">Some offices on this page could not be verified within {filters.distanceMiles} miles and are not shown. Try another place or postcode.</p>}
+              {!!data?.omittedCount && <p role="status" className="py-4 text-sm text-slate-600">Some offices on this page were excluded by the distance filter.</p>}
               {!isLoading && !isError && solicitors.length > 0 && (
                 <div className="space-y-4">
                   {solicitors.map((solicitor) => (
                     <SolicitorCard
                       key={solicitor.id}
                       solicitor={solicitor}
+                      showMissingDistance={filters.distanceMiles !== undefined}
                       onEnquireClick={handleContactClick}
                     />
                   ))}
@@ -393,7 +394,7 @@ export const SolicitorListingPage: React.FC = () => {
               )}
 
               {/* Empty State */}
-              {!isLoading && !isError && !data?.unverifiedCount && solicitors.length === 0 && (
+              {!isLoading && !isError && !data?.omittedCount && solicitors.length === 0 && (
                 <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center my-4">
                   <div className="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
                     <Scale className="w-7 h-7" />

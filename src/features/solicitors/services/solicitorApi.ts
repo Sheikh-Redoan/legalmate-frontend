@@ -1,5 +1,5 @@
 import { apiClient } from '../../../api/axiosClient';
-import { withinRadius } from '../../../utils/searchDistance';
+import { includeLocationResult } from '../../../utils/searchDistance';
 import { ENDPOINTS } from '../../../api/endpoints';
 import { Solicitor, SolicitorFilterParams } from '../../../types/solicitor.types';
 
@@ -657,7 +657,7 @@ export const MOCK_SOLICITORS: Solicitor[] = [
 ];
 
 export interface SolicitorSearchResult {
-  unverifiedCount: number;
+  omittedCount: number;
   items: Solicitor[];
   total: number;
   currentPage: number;
@@ -1043,7 +1043,7 @@ export const solicitorApi = {
 
     const rows = response.data.data;
     const radius = params?.distanceMiles;
-    const items = rows.filter(row => withinRadius(row.distance_miles, radius)).map(mapListItemToSolicitor);
+    const items = rows.filter(row => includeLocationResult(row.distance_miles, radius)).map(mapListItemToSolicitor);
     const meta = response.data.meta || {
       current_page: 1,
       last_page: 1,
@@ -1053,7 +1053,7 @@ export const solicitorApi = {
 
     return {
       items,
-      unverifiedCount: rows.length - items.length,
+      omittedCount: rows.length - items.length,
       total: meta.total,
       currentPage: meta.current_page,
       lastPage: meta.last_page,
